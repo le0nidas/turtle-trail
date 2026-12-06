@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest'
+import { commands, examples, searchCommands, supportedNames } from './catalog'
+import { applyFrames, initialScene, MAX_SOURCE_LENGTH } from './protocol'
+import type { TurtleFrame } from './protocol'
+import { createRuntime, friendlyError } from './runtime'
+
+function setup() {
+  const frames: TurtleFrame[] = []
+  const output: string[] = []
+  const runtime = createRuntime({ onFrame: frame => frames.push(frame), onOutput: text => output.push(text) })
+  return { ...runtime, frames, output }
+}
+
+describe('Logo beginner dialect', () => {
+  it('draws a square, starting up and turning clockwise', async () => {
+    const runtime = setup()
+    await runtime.run('repeat 4 [fd 100 rt 90]')
+    const scene = applyFrames(initialScene(), runtime.frames)
+    expect(scene.segments).toHaveLength(4)
+    expect(scene.segments[0]).toMatchObject({ x1: 0, y1: 0, x2: 0, y2: 100 })
+    expect(scene.turtle).toMatchObject({ x: 0, y: 0, heading: 0 })
+  })
+
+  it('supports case-insensitive aliases, variables, arithmetic and repcount', async () => {
+    const runtime = setup()
+    await runtime.run('MAKE "size 10 REPEAT 3 [ FD :size * repcount RT 90 ] PR sum 20 30')
+    expect(runtime.turtle.state.x).toBeCloseTo(20)
+    expect(runtime.turtle.state.y).toBeCloseTo(-20)
+    expect(runtime.output.join('')).toBe('50\n')
+  })
+
+  it('supports nested repeats and restores the outer repcount', async () => {
+    const runtime = setup()
+    await runtime.run('repeat 2 [repeat 4 [fd 10 rt 90] print repcount]')
+    expect(runtime.frames.flatMap(frame => frame.lines)).toHaveLength(8)
+    expect(runtime.output.join('')).toBe('1\n2\n')
+  })
+
+  it('defines procedures with inputs without dynamic JavaScript evaluation', async () => {
+    const runtime = setup()
+    await runtime.run('to square :size repeat 4 [fd :size rt 90] end square 30')
+    expect(runtime.frames.flatMap(frame => frame.lines)).toHaveLength(4)
+  })
+
+  it('supports zero-argument and multi-argument procedures', async () => {
+    const runtime = setup()
+    await runtime.run('to turn rt 90 end to walk :a :b fd :a + :b end turn walk 20 30')
+    expect(runtime.turtle.state.x).toBeCloseTo(50)
+    expect(runtime.turtle.state.y).toBe(0)
+  })
+
+  it('lifts the pen and distinguishes clean from clearscreen', async () => {
+    const runtime = setup()
+    await runtime.run('fd 30 pu fd 20 pd clean')
+    let scene = applyFrames(initialScene(), runtime.frames)
+    expect(scene.segments).toHaveLength(0)
+    expect(scene.turtle.y).toBe(50)
+    await runtime.run('cs')
+    scene = applyFrames(initialScene(), runtime.frames)
+    expect(scene.turtle.y).toBe(0)
+  })
+
+  it('wraps a line at an edge without drawing across the middle', async () => {
+    const runtime = setup()
+    await runtime.run('fd 400')
+    const lines = runtime.frames.flatMap(frame => frame.lines)
+    expect(lines).toHaveLength(2)
+    expect(lines[0].y2).toBe(320)
+    expect(lines[1].y1).toBe(-320)
+    expect(runtime.turtle.state.y).toBeCloseTo(-240)
+  })
+
+  it('wraps correctly from an exact corner in either direction', async () => {
+    const runtime = setup()
+    await runtime.run('pu setxy 320 320 seth 45 fd 100')
+    expect(runtime.turtle.state.x).toBeCloseTo(-320 + Math.SQRT1_2 * 100)
+    expect(runtime.turtle.state.y).toBeCloseTo(-320 + Math.SQRT1_2 * 100)
+    await runtime.run('bk 100')
+    expect(runtime.turtle.state.x).toBeCloseTo(-320)
+    expect(runtime.turtle.state.y).toBeCloseTo(-320)
+  })
+
+  it('only exposes cataloged primitives', () => {
+    const runtime = setup()
+    expect(new Set(runtime.interpreter.routines.keys())).toEqual(supportedNames)
+  })
+
+  it.each(['readword', 'forever [fd 10]', 'array 999999999', 'run [fd 10]', 'fetch "url'])('rejects unsupported primitives: %s', async source => {
+    await expect(setup().run(source)).rejects.toMatchObject({ message: expect.stringContaining("Don't know how") })
+  })
+
+  it.each(['fd', 'repeat 4 [fd 20', 'to square fd 20', 'fd :missing'])('reports malformed programs: %s', async source => {
+    await expect(setup().run(source)).rejects.toBeDefined()
+  })
+
+  it.each(['fd 1e100', 'fd 0 / 0', 'setpensize 0', 'setpensize 41', 'setpencolor "notacolor'])('rejects invalid drawing arguments: %s', async source => {
+    await expect(setup().run(source)).rejects.toBeDefined()
+  })
+
+  it('bounds empty repeats, recursive programs, printed output and source size', async () => {
+    await expect(setup().run('repeat 1000000 []')).rejects.toThrow('execution limit')
+    await expect(setup().run('to recurse recurse end recurse')).rejects.toThrow('recursion limit')
+    await expect(setup().run('repeat 10000 [print [hello world]]')).rejects.toThrow('printing too much')
+    await expect(setup().run(' '.repeat(MAX_SOURCE_LENGTH + 1))).rejects.toThrow('too long')
+  })
+
+  it('awaits backpressure before executing more turtle commands', async () => {
+    const frames: TurtleFrame[] = []
+    let unblock: (() => void) | undefined
+    let held = false
+    const runtime = createRuntime({
+      onFrame: frame => frames.push(frame), onOutput() {},
+      async checkpoint() {
+        if (frames.length === 1 && !held) {
+          held = true
+          await new Promise<void>(resolve => { unblock = resolve })
+        }
+      },
+    })
+    const pending = runtime.run('fd 10 fd 20')
+    for (let i = 0; i < 30 && !held; i++) await Promise.resolve()
+    expect(held).toBe(true)
+    expect(frames).toHaveLength(1)
+    unblock?.()
+    await pending
+    expect(frames).toHaveLength(2)
+  })
+})
+
+describe('reference content', () => {
+  it.each(commands.map(command => [command.name, command.example]))('executes the %s command example', async (_name, code) => {
+    await setup().run(code)
+  })
+
+  it.each(examples.map(example => [example.name, example.code]))('executes the %s starter project', async (_name, code) => {
+    const runtime = setup()
+    await runtime.run(code)
+    expect(runtime.frames.flatMap(frame => frame.lines).length).toBeGreaterThan(0)
+  })
+
+  it('searches aliases, descriptions, and categories without case sensitivity', () => {
+    expect(searchCommands(' FD ')[0].name).toBe('forward')
+    expect(searchCommands('clockwise', 'Movement').map(command => command.name)).toContain('right')
+    expect(searchCommands('pen', 'Drawing').length).toBeGreaterThan(0)
+    expect(searchCommands('xyz')).toHaveLength(0)
+    expect(searchCommands('forward', 'Numbers')).toHaveLength(0)
+  })
+
+  it('provides helpful errors without fabricated source lines', () => {
+    expect(friendlyError({ message: "Don't know how to FORWAD" }).hint).toContain('forward')
+    expect(friendlyError({ message: "Expected ']'" }).message).toContain('bracket')
+    expect(friendlyError(new RangeError('Maximum call stack size exceeded')).hint).toContain('repeat')
+  })
+})

@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/inexorabletash/jslogo",
+  "commit": "26dfcac41daa4477182ce7c1a00acbd913ab5fd5",
+  "license": "Apache-2.0",
+  "modifications": [
+    "ES module export",
+    "Replace dynamic arity eval with function length metadata",
+    "Await optional execution checkpoint hooks for resource limits and backpressure"
+  ]
+}
