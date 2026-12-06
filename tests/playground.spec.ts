@@ -15,6 +15,54 @@ test.beforeEach(async ({ page }) => {
   await expect(codeEditor(page)).toBeVisible()
 })
 
+test('toggles live edge distances independently of the grid and resets them with the turtle', async ({ page }) => {
+  const toggle = page.getByRole('button', { name: 'Toggle edge distances' })
+  const overlay = page.locator('.edge-distances')
+  const expectDistances = async (top: number, right: number, bottom: number, left: number) => {
+    await expect(overlay).toHaveAttribute('aria-label',
+      `Distance to canvas edges in steps: top ${top}, right ${right}, bottom ${bottom}, left ${left}.`)
+    for (const [edge, distance] of Object.entries({ top, right, bottom, left })) {
+      await expect(overlay.locator(`[data-edge="${edge}"]`)).toHaveAttribute('data-distance', String(distance))
+      await expect(overlay.locator(`[data-edge="${edge}"] text`)).toHaveText(`${distance} steps`)
+    }
+  }
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  await expect(overlay).toHaveCount(0)
+  await toggle.focus()
+  await page.keyboard.press('Space')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await expectDistances(320, 320, 320, 320)
+  await page.getByRole('button', { name: 'Toggle canvas grid' }).click()
+  await expectDistances(320, 320, 320, 320)
+
+  await page.getByLabel('Drawing speed').selectOption('1')
+  await setCode(page, 'fd 110 rt 90 fd 80')
+  await runButton(page).click()
+  await expectDistances(210, 320, 430, 320)
+  await expect(done(page)).toBeVisible()
+  await expectDistances(210, 240, 430, 400)
+  await page.getByRole('button', { name: 'Expand canvas' }).click()
+  await expectDistances(210, 240, 430, 400)
+  await page.keyboard.press('Escape')
+  await toggle.click()
+  await expect(overlay).toHaveCount(0)
+  await expect(page.getByTestId('turtle-x')).toHaveText('80')
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-segments', '2')
+  await toggle.click()
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await expectDistances(320, 320, 320, 320)
+
+  await page.getByLabel('Drawing speed').selectOption('3')
+  await setCode(page, 'pu setxy -320 320')
+  await runButton(page).click()
+  await expect(done(page)).toBeVisible()
+  await expectDistances(0, 640, 640, 0)
+  await setCode(page, 'fd 350 rt 90 fd 350 ht')
+  await runButton(page).click()
+  await expect(done(page)).toBeVisible()
+  await expectDistances(610, 610, 30, 30)
+})
+
 test('runs the starter square and renders actual colored pixels', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -119,7 +167,8 @@ test('imports and exports Logo code without automatically running it', async ({ 
   expect(Buffer.concat(chunks).toString()).toBe('repeat 5 [fd 150 rt 144]')
 })
 
-test('downloads a valid PNG without the grid or turtle', async ({ page }) => {
+test('downloads a valid PNG without the grid, turtle, or distance guides', async ({ page }) => {
+  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
   const downloading = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save picture', exact: true }).click()
   const download = await downloading
@@ -131,6 +180,16 @@ test('downloads a valid PNG without the grid or turtle', async ({ page }) => {
   expect([...image.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
   expect(image.readUInt32BE(16)).toBe(1280)
   expect(image.readUInt32BE(20)).toBe(1280)
+  const hasOnlyWhitePixels = await page.evaluate(async bytes => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const context = canvas.getContext('2d')!
+    context.drawImage(bitmap, 0, 0)
+    return context.getImageData(0, 0, canvas.width, canvas.height).data.every(value => value === 255)
+  }, [...image])
+  expect(hasOnlyWhitePixels).toBe(true)
 })
 
 test('asks before replacing custom work and preserves undo history', async ({ page }) => {

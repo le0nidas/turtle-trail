@@ -91,7 +91,12 @@ test('remains usable when language storage is blocked or contains an unsupported
 
 test('keeps Greek layouts and controls accessible on desktop and mobile', async ({ page }) => {
   await page.goto('/')
+  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
   await page.getByLabel('Language', { exact: true }).selectOption('el')
+  await expect(page.getByRole('button', { name: 'Εναλλαγή αποστάσεων από τις άκρες' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.edge-distances text')).toHaveText(Array(4).fill('320 βήματα'))
+  await expect(page.locator('.edge-distances')).toHaveAttribute('aria-label',
+    'Αποστάσεις από τις άκρες του καμβά σε βήματα: πάνω 320, δεξιά 320, κάτω 320, αριστερά 320.')
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await expect(page.getByLabel('Γλώσσα', { exact: true })).toBeVisible()
@@ -99,6 +104,10 @@ test('keeps Greek layouts and controls accessible on desktop and mobile', async 
   }
   for (const name of ['Ο κώδικάς σου', 'Καμβάς', 'Εντολές']) {
     await page.getByRole('button', { name, exact: true }).click()
+    if (name === 'Καμβάς') {
+      await expect(page.getByRole('button', { name: 'Εναλλαγή αποστάσεων από τις άκρες' })).toBeVisible()
+      await expect(page.locator('.edge-distances')).toBeVisible()
+    }
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
     expect(results.violations.map(({ id, nodes }) => ({ id, elements: nodes.map(node => node.target) }))).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
