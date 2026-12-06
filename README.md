@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://le0nidas.github.io/turtle-trail/"><strong>Open the playground →</strong></a>
+  <a href="https://www.turtle-trail.tech/"><strong>Open the playground →</strong></a>
   &nbsp;·&nbsp;
   <a href="#your-first-little-masterpiece">Try an example</a>
   &nbsp;·&nbsp;
@@ -27,7 +27,7 @@
 
 Turtle Trail turns simple instructions into something you can see. Move forward, make a turn, repeat a pattern—and discover a little programming, geometry, and creative confidence along the way.
 
-No installation is needed to [play online](https://le0nidas.github.io/turtle-trail/).
+No installation is needed to [play online](https://www.turtle-trail.tech/).
 
 - **Write, run, explore.** A CodeMirror editor with syntax highlighting, autocomplete, undo, and friendly error messages.
 - **Watch your ideas take shape.** An animated canvas with adjustable drawing speed, a grid, turtle coordinates, and an expanded view.
@@ -116,7 +116,7 @@ Unit tests use **Vitest**; browser tests use **Playwright**, with accessibility 
 
 Pushes to `main` run the [GitHub Pages workflow](.github/workflows/deploy-pages.yml): install dependencies, typecheck, lint, run unit tests, build, and deploy `dist/`. Browser tests are a separate local command.
 
-The live playground is at **[le0nidas.github.io/turtle-trail](https://le0nidas.github.io/turtle-trail/)**.
+The live playground is at **[www.turtle-trail.tech](https://www.turtle-trail.tech/)**.
 
 ## A little credit
 
