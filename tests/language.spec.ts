@@ -55,6 +55,29 @@ test('localizes command search, examples, dialogs, and runtime errors', async ({
   await expect(page.getByRole('alert')).toContainText('εννοείς forward')
 })
 
+test('translates command syntax hints in the guide and autocomplete without changing code', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#command-forward code')).toHaveText('forward distance')
+  await page.getByLabel('Language', { exact: true }).selectOption('el')
+  await expect(page.locator('#command-forward code')).toHaveText('forward απόσταση')
+  await expect(page.locator('#command-forward pre')).toHaveText('forward 100')
+  await page.locator('.command-summary').filter({ hasText: /^left/ }).click()
+  await expect(page.locator('#command-left code')).toHaveText('left μοίρες')
+
+  const editor = page.locator('.cm-content')
+  await editor.fill('forw')
+  await editor.press('Control-Space')
+  await expect(page.locator('.cm-completionDetail')).toHaveText('forward απόσταση')
+  await editor.press('Enter')
+  await expect(editor).toHaveText('forward')
+
+  await page.getByLabel('Γλώσσα', { exact: true }).selectOption('en')
+  await expect(page.locator('#command-left code')).toHaveText('left degrees')
+  await editor.fill('lef')
+  await editor.press('Control-Space')
+  await expect(page.locator('.cm-completionDetail')).toHaveText('left degrees')
+})
+
 test('remains usable when language storage is blocked or contains an unsupported value', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('turtle-trail-language', 'fr')

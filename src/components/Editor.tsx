@@ -49,7 +49,7 @@ function complete(context: CompletionContext, t: Translate) {
     from: word.from,
     options: [
       ...commands.flatMap(command => [command.name, ...command.aliases].map(label => ({
-        label, type: 'function', detail: command.syntax, info: t(command.description),
+        label, type: 'function', detail: t(command.syntax), info: t(command.description),
       }))),
       { label: 'end', type: 'keyword', info: t('Finish a new command recipe.') },
     ],

@@ -25,7 +25,7 @@ export function CommandGuide({ onInsert }: Props) {
           <ChevronDown size={14} className="command-chevron" />
         </button>
         <p className="command-description">{t(command.description)}</p>
-        {isExpanded && <div id={`command-${command.name}`} className="command-detail"><code>{command.syntax}</code>{command.aliases.length > 0 && <span className="all-aliases">{t("Also:")} {command.aliases.join(', ')}</span>}<pre>{command.example}</pre><button onClick={() => onInsert(command.example)} className="insert-button"><Plus size={13} />{t("Insert example")}</button></div>}
+        {isExpanded && <div id={`command-${command.name}`} className="command-detail"><code>{t(command.syntax)}</code>{command.aliases.length > 0 && <span className="all-aliases">{t("Also:")} {command.aliases.join(', ')}</span>}<pre>{command.example}</pre><button onClick={() => onInsert(command.example)} className="insert-button"><Plus size={13} />{t("Insert example")}</button></div>}
       </div>
     )
   }

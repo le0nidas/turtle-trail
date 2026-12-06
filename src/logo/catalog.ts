@@ -50,7 +50,7 @@ export function searchCommands(query: string, category: Category | 'All' = 'All'
   return commands.filter(command =>
     (category === 'All' || command.category === category) &&
     words.every(word => normalize([command.name, ...command.aliases, command.description, command.syntax,
-      translate(command.description), translate(command.category)].join(' ')).includes(word)),
+      translate(command.description), translate(command.category), translate(command.syntax)].join(' ')).includes(word)),
   )
 }
 

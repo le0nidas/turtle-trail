@@ -15,6 +15,22 @@ describe('language preference', () => {
     }
   })
 
+  it('translates every syntax argument hint without changing Logo command names', () => {
+    const t = translator('el')
+    expect(t('forward distance')).toBe('forward απόσταση')
+    expect(t('left degrees')).toBe('left μοίρες')
+    for (const command of commands) {
+      expect(translator('en')(command.syntax)).toBe(command.syntax)
+      expect(t(command.syntax).split(' ')[0]).toBe(command.name)
+      if (command.syntax !== command.name && command.name !== 'setxy') {
+        expect(greek, command.syntax).toHaveProperty(command.syntax)
+        expect(t(command.syntax)).not.toBe(command.syntax)
+      }
+    }
+    expect(t('to name :input … end')).toBe('to όνομα :είσοδος … end')
+    expect(t('setxy x y')).toBe('setxy x y')
+  })
+
   it('handles inaccessible storage', () => {
     vi.stubGlobal('localStorage', { getItem() { throw new Error('Blocked') } })
     expect(loadLocale()).toBe('en')
@@ -58,5 +74,7 @@ describe('translations', () => {
     expect(searchCommands('ΜΠΡΟΣΤΆ', 'All', t).map(command => command.name)).toContain('forward')
     expect(searchCommands('fd', 'All', t).map(command => command.name)).toEqual(['forward'])
     expect(searchCommands('μπροστά', 'Numbers', t)).toEqual([])
+    expect(searchCommands('forward αποσταση', 'All', t).map(command => command.name)).toEqual(['forward'])
+    expect(searchCommands('left μοιρες', 'All', t).map(command => command.name)).toEqual(['left'])
   })
 })
