@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title description">
+  <title id="title">Turtle Trail</title>
+  <desc id="description">The Turtle Trail logo with a dotted trail, a square, a star, and a flower on warm paper. A little code. A lot of possibility.</desc>
+  <rect width="1200" height="360" rx="24" fill="#f7f6f2"/>
+  <circle cx="1050" cy="80" r="160" fill="#edf0e5"/>
+  <circle cx="1145" cy="335" r="155" fill="#f0e9f2"/>
+  <path d="M630 270C700 180 705 330 790 245S855 70 925 115s25 150 115 100 45-80 110-55" fill="none" stroke="#b8c5af" stroke-width="2" stroke-dasharray="5 9" stroke-linecap="round"/>
+  <g transform="translate(60 58)">
+    <rect width="76" height="76" rx="23" fill="#28644f"/>
+    <g transform="translate(6 5)" fill="#fff8df">
+      <ellipse cx="32" cy="33" rx="15" ry="18"/>
+      <circle cx="32" cy="10" r="6.5"/>
+      <ellipse cx="14.5" cy="23" rx="4.5" ry="7" transform="rotate(-38 14.5 23)"/>
+      <ellipse cx="49.5" cy="23" rx="4.5" ry="7" transform="rotate(38 49.5 23)"/>
+      <ellipse cx="18" cy="47" rx="4.5" ry="6" transform="rotate(35 18 47)"/>
+      <ellipse cx="46" cy="47" rx="4.5" ry="6" transform="rotate(-35 46 47)"/>
+      <path d="m29 49 3 9 3-9"/>
+      <g fill="none" stroke="#28644f">
+        <path d="m32 22 9 6v11l-9 6-9-6V28Z" stroke-width="1.7"/>
+        <path d="m23 28-5-3m23 3 5-3M23 39l-5 5m23-5 5 5M32 22v-7m0 30v6" stroke-width="1.4"/>
+      </g>
+    </g>
+  </g>
+  <text x="156" y="111" fill="#244e3d" font-family="Avenir Next, Segoe UI, sans-serif" font-size="49" letter-spacing="-2"><tspan font-weight="750">turtle</tspan><tspan font-weight="400">trail</tspan><tspan fill="#dba272">.</tspan></text>
+  <text x="60" y="187" fill="#748078" font-family="Avenir Next, Segoe UI, sans-serif" font-size="12" font-weight="600" letter-spacing="3">A LITTLE CODE. A LOT OF POSSIBILITY.</text>
+  <text x="60" y="242" fill="#293d34" font-family="Avenir Next, Segoe UI, sans-serif" font-size="36" letter-spacing="-1">Small steps.</text>
+  <text x="60" y="290" fill="#28644f" font-family="Georgia, serif" font-size="40" font-style="italic" letter-spacing="-1">Wonderful things.</text>
+  <g fill="none" stroke-width="2">
+    <path d="M718 96h64v64h-64z" stroke="#69957a" transform="rotate(-12 750 128)"/>
+    <path d="m895 44 15 47-40-29h50l-40 29Z" stroke="#c99a5c"/>
+    <g transform="translate(1055 236)" stroke="#a18ab4" stroke-width="1.5">
+      <rect y="-48" width="48" height="48"/>
+      <rect y="-48" width="48" height="48" transform="rotate(30)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(60)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(90)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(120)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(150)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(180)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(210)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(240)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(270)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(300)"/>
+      <rect y="-48" width="48" height="48" transform="rotate(330)"/>
+    </g>
+  </g>
+</svg>

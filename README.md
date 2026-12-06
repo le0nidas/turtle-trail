@@ -1,0 +1,132 @@
+<p align="center">
+  <img src="docs/images/banner.svg" alt="Turtle Trail — A little code. A lot of possibility." width="100%" />
+</p>
+
+<p align="center">
+  A welcoming little playground for learning <strong>Logo</strong> through turtle graphics.<br />
+  Give your turtle a few instructions. See where your imagination takes you.
+</p>
+
+<p align="center">
+  <a href="https://le0nidas.github.io/turtle-trail/"><strong>Open the playground →</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#your-first-little-masterpiece">Try an example</a>
+  &nbsp;·&nbsp;
+  <a href="#run-locally">Run locally</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/le0nidas/turtle-trail/actions/workflows/deploy-pages.yml"><img src="https://github.com/le0nidas/turtle-trail/actions/workflows/deploy-pages.yml/badge.svg" alt="GitHub Pages deployment status" /></a>
+  <img src="https://img.shields.io/badge/English_%2B_Ελληνικά-28644f?style=flat" alt="Available in English and Greek" />
+  <img src="https://img.shields.io/badge/No_accounts-No_ads-f0e9dc?labelColor=28644f" alt="No accounts. No ads." />
+</p>
+
+![Turtle Trail playground showing the Logo editor, a flower drawn on the canvas, and the searchable command guide.](docs/images/playground.png)
+
+## Small steps. Wonderful things.
+
+Turtle Trail turns simple instructions into something you can see. Move forward, make a turn, repeat a pattern—and discover a little programming, geometry, and creative confidence along the way.
+
+No installation is needed to [play online](https://le0nidas.github.io/turtle-trail/).
+
+- **Write, run, explore.** A CodeMirror editor with syntax highlighting, autocomplete, undo, and friendly error messages.
+- **Watch your ideas take shape.** An animated canvas with adjustable drawing speed, a grid, turtle coordinates, and an expanded view.
+- **Find your next turtle word.** Search 26 documented commands across movement, drawing, loops, numbers, and variables. Insert examples straight into your code.
+- **Borrow a little inspiration.** Six starter projects: a square, triangle, star, spiral, flower, and a reusable shape recipe.
+- **Keep what you create.** Your current project saves in this browser. Download and reopen `.logo` files, or save your drawing as a PNG.
+- **Make yourself at home.** English and Greek interfaces, with a responsive layout for smaller screens. Logo command names stay in English.
+- **Stay in control.** Programs run in a Web Worker with execution limits and a Stop button.
+
+## Your first little masterpiece
+
+Open the playground, paste this into the editor, and press **Run code** or **⌘/Ctrl + Enter**:
+
+```logo
+; One square becomes a flower.
+setpencolor "palevioletred
+setpensize 2
+
+repeat 12 [
+  repeat 4 [
+    forward 100
+    right 90
+  ]
+  right 30
+]
+```
+
+Try changing `12` to `6` and the final `30` to `60`. Or choose a new pen color. There is no right answer—just your next idea.
+
+> **A little Logo tip:** `forward` moves the turtle, `right` turns it in degrees, and `repeat` runs the instructions inside square brackets. Start comments with `;` and color names with `"`.
+
+## Your ideas stay on your device
+
+The app has no accounts, ads, analytics, or third-party runtime scripts. Your programs execute in your browser; opening or saving a program does not upload it.
+
+The current code, project name, and language preference are stored in your browser on this device. They are **not synced or backed up**: anyone using the same browser profile can see them, and clearing browser data can remove them. Use **Save code** to keep a `.logo` backup or move your work to another computer.
+
+The online playground is hosted on GitHub Pages, so loading the site still makes normal requests to GitHub's hosting infrastructure.
+
+## Run locally
+
+Use **Node.js 24 LTS** and npm, matching the deployment workflow.
+
+```sh
+git clone https://github.com/le0nidas/turtle-trail.git
+cd turtle-trail
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite, normally `http://127.0.0.1:5173`.
+
+On macOS or Linux, you can also run `./start.sh` after cloning. It checks dependencies, installs them when needed, and opens the development app in your browser.
+
+### Development commands
+
+```sh
+npm run check       # Typecheck, lint, unit tests, and production build
+npm run test:watch  # Unit tests in watch mode
+npm run build      # Production output in dist/
+npm run preview    # Serve the production build locally
+```
+
+For browser tests, install Playwright's browsers once:
+
+```sh
+npx playwright install
+npm run test:e2e
+```
+
+The browser suite covers Chromium, Firefox, and WebKit and starts its own development server. On Linux, use `npx playwright install --with-deps` if system dependencies are also needed.
+
+### Built with
+
+**React · TypeScript · Vite · CodeMirror · Canvas · Web Workers**
+
+Unit tests use **Vitest**; browser tests use **Playwright**, with accessibility checks powered by **axe-core**.
+
+- `src/components/` — editor, canvas, command guide, and shared UI.
+- `src/logo/` — command catalog, starter projects, runtime, worker, and rendering.
+- `src/translations.ts` — Greek translations.
+- `src/storage.ts` — local workspace persistence.
+- `tests/` — browser and accessibility tests.
+
+## Publishing
+
+Pushes to `main` run the [GitHub Pages workflow](.github/workflows/deploy-pages.yml): install dependencies, typecheck, lint, run unit tests, build, and deploy `dist/`. Browser tests are a separate local command.
+
+The live playground is at **[le0nidas.github.io/turtle-trail](https://le0nidas.github.io/turtle-trail/)**.
+
+## A little credit
+
+Logo execution builds on [Joshua Bell's jslogo](https://github.com/inexorabletash/jslogo), licensed under [Apache 2.0](src/vendor/jslogo/LICENSE.md). The vendored version and local adaptations are recorded in [its provenance file](src/vendor/jslogo/provenance.json).
+
+The editor uses [CodeMirror](https://codemirror.net/), licensed under MIT. Interface icons come from [Lucide](https://lucide.dev/), licensed under ISC.
+
+---
+
+<p align="center">
+  <img src="public/favicon.svg" width="32" height="32" alt="" /><br />
+  <em>Made for curious minds. Every great idea starts with <code>forward</code>.</em>
+</p>
