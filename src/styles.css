@@ -43,6 +43,9 @@ code, pre, kbd { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', mon
 .nav-dot { width: 6px; height: 6px; background: #5b8158; border-radius: 50%; }
 .help-button { display: flex; gap: 8px; align-items: center; min-height: 44px; font-size: 12px; color: #647067; }
 .help-button:hover { color: var(--green); }
+.header-actions { display: flex; align-items: center; gap: 14px; }
+.language-picker select { min-height: 38px; max-width: 120px; padding: 6px 9px; border: 1px solid #cdd5c8; border-radius: 6px; background: #fffefa; color: #38513f; font-size: 12px; cursor: pointer; }
+.main-nav { margin-left: 0; }
 main { max-width: 1600px; margin: 0 auto; padding: 0 3.6%; }
 .hero { display: flex; align-items: center; position: relative; min-height: 246px; padding: 32px 0 29px; gap: 30px; }
 .eyebrow { font-size: 9px; font-weight: 700; letter-spacing: 1.75px; color: #75816f; display: flex; align-items: center; gap: 7px; }
@@ -436,3 +439,23 @@ kbd { font-family: inherit; font-size: inherit; }
 .output-area p { font-size: 11px; }
 .search-field input::placeholder { color: #67775e; }
 .cm-scroller:focus-visible { outline: 2px solid #8a9d7a; outline-offset: -2px; }
+
+/* Allow longer translated labels to wrap rather than widening the page. */
+html[lang="el"] .hero-copy { flex-shrink: 1; min-width: 0; }
+html[lang="el"] .hero h1 svg { display: none; }
+html[lang="el"] .hero-art { min-width: 120px; }
+html[lang="el"] .playground-footnote > span:first-child { display: inline; }
+html[lang="el"] .canvas-coordinates { flex-wrap: wrap; gap: 8px 12px; }
+@media (max-width: 640px) {
+  .site-header { flex-wrap: wrap; height: auto; min-height: 69px; gap: 5px 8px; padding-top: 10px; padding-bottom: 10px; }
+  .header-actions { gap: 5px; margin-left: auto; }
+  .language-picker select { font-size: 11px; max-width: 104px; }
+  html[lang="el"] .hero h1 { font-size: clamp(27px, 7.8vw, 38px); overflow-wrap: anywhere; }
+  html[lang="el"] .hero-copy p { overflow-wrap: anywhere; }
+  html[lang="el"] .hero-art { min-width: 0; }
+  html[lang="el"] .panel-header { padding: 0 10px; }
+  html[lang="el"] .panel h2 { font-size: 12px; }
+  html[lang="el"] .workspace-heading { flex-wrap: wrap; }
+  html[lang="el"] .project-actions { margin-left: auto; }
+  html[lang="el"] .encouragement { text-align: center; }
+}

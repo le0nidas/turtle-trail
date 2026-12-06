@@ -1,0 +1,83 @@
+import { expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+test('switches language without losing code, title, drawing, or undo history and remembers the choice', async ({ page }) => {
+  await page.goto('/')
+  const editor = page.locator('.cm-content')
+  await page.getByLabel('Project name').fill('My own title')
+  await editor.fill('fd 42')
+  await page.getByLabel('Drawing speed').selectOption('3')
+  await page.getByRole('button', { name: 'Run code', exact: true }).click()
+  await expect(page.getByTestId('turtle-y')).toHaveText('42')
+
+  await page.getByLabel('Language', { exact: true }).selectOption('el')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'el')
+  await expect(page).toHaveTitle(/Φτιάξε/)
+  await expect(page.getByLabel('Επεξεργαστής κώδικα Logo')).toHaveText('fd 42')
+  await expect(page.getByLabel('Όνομα έργου')).toHaveValue('My own title')
+  await expect(page.getByTestId('turtle-y')).toHaveText('42')
+  await expect(page.getByRole('button', { name: 'Εκτέλεση κώδικα', exact: true })).toBeEnabled()
+  await page.getByRole('button', { name: 'Αναίρεση', exact: true }).click()
+  await expect(editor).toContainText('My first turtle drawing')
+  await page.getByRole('button', { name: 'Επανάληψη ενέργειας', exact: true }).click()
+  await expect(editor).toHaveText('fd 42')
+
+  await page.reload()
+  await expect(page.getByLabel('Γλώσσα', { exact: true })).toHaveValue('el')
+  await expect(page.getByLabel('Όνομα έργου')).toHaveValue('My own title')
+  await expect(editor).toHaveText('fd 42')
+  await page.getByLabel('Γλώσσα', { exact: true }).selectOption('en')
+  await expect(page.getByRole('button', { name: 'Run code', exact: true })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.reload()
+  await expect(page.getByLabel('Language', { exact: true })).toHaveValue('en')
+})
+
+test('localizes command search, examples, dialogs, and runtime errors', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Language', { exact: true }).selectOption('el')
+  await page.getByLabel('Αναζήτηση εντολών').fill('μπροστα')
+  await expect(page.locator('.command-card')).toHaveCount(1)
+  await expect(page.locator('.command-description')).toContainText('μπροστά')
+  await page.getByLabel('Κατηγορία εντολών').selectOption('Numbers')
+  await expect(page.getByText('Δεν βρέθηκαν λέξεις της χελώνας')).toBeVisible()
+  await page.getByRole('button', { name: 'Εμφάνιση όλων των εντολών' }).click()
+  await expect(page.locator('.command-card')).toHaveCount(26)
+  await page.getByRole('button', { name: 'Βιβλίο ιδεών', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('Ένα αστέρι γεννιέται')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Λίγη βοήθεια', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('Πες γεια στη χελώνα σου')
+  await page.keyboard.press('Escape')
+  await page.locator('.cm-content').fill('forwad 100')
+  await page.getByRole('button', { name: 'Εκτέλεση κώδικα', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('δεν γνωρίζει ακόμα')
+  await expect(page.getByRole('alert')).toContainText('εννοείς forward')
+})
+
+test('remains usable when language storage is blocked or contains an unsupported value', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('turtle-trail-language', 'fr')
+    Storage.prototype.setItem = () => { throw new DOMException('Blocked', 'SecurityError') }
+  })
+  await page.goto('/')
+  await expect(page.getByLabel('Language', { exact: true })).toHaveValue('en')
+  await page.getByLabel('Language', { exact: true }).selectOption('el')
+  await expect(page.getByRole('button', { name: 'Εκτέλεση κώδικα', exact: true })).toBeVisible()
+})
+
+test('keeps Greek layouts and controls accessible on desktop and mobile', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Language', { exact: true }).selectOption('el')
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(page.getByLabel('Γλώσσα', { exact: true })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
+  }
+  for (const name of ['Ο κώδικάς σου', 'Καμβάς', 'Εντολές']) {
+    await page.getByRole('button', { name, exact: true }).click()
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    expect(results.violations.map(({ id, nodes }) => ({ id, elements: nodes.map(node => node.target) }))).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
+  }
+})

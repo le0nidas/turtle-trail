@@ -1,6 +1,8 @@
+import { useLanguage } from '../i18n'
+import type { Translate } from '../i18n'
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Ref } from 'react'
-import { EditorState } from '@codemirror/state'
+import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter } from '@codemirror/view'
 import { bracketMatching, HighlightStyle, indentOnInput, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
@@ -40,16 +42,16 @@ const highlighting = HighlightStyle.define([
   { tag: tags.variableName, color: '#3e607f' },
 ])
 
-function complete(context: CompletionContext) {
+function complete(context: CompletionContext, t: Translate) {
   const word = context.matchBefore(/[\w.]*/)
   if (!word || (!context.explicit && word.from === word.to)) return null
   return {
     from: word.from,
     options: [
       ...commands.flatMap(command => [command.name, ...command.aliases].map(label => ({
-        label, type: 'function', detail: command.syntax, info: command.description,
+        label, type: 'function', detail: command.syntax, info: t(command.description),
       }))),
-      { label: 'end', type: 'keyword', info: 'Finish a new command recipe.' },
+      { label: 'end', type: 'keyword', info: t('Finish a new command recipe.') },
     ],
   }
 }
@@ -71,6 +73,7 @@ interface Props {
 }
 
 export function Editor({ ref, value, onChange, onRun, onStop, status, issue, output }: Props) {
+  const { t } = useLanguage()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const runControl = useRef<HTMLButtonElement>(null)
@@ -78,6 +81,7 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
   const redoControl = useRef<HTMLButtonElement>(null)
   const escapeNextTab = useRef(false)
   const initial = useRef(value)
+  const [localeConfig] = useState(() => new Compartment())
   const callbacks = useRef({ onChange, onRun })
   const [cursor, setCursor] = useState({ line: 1, column: 1 })
   useEffect(() => { callbacks.current = { onChange, onRun } }, [onChange, onRun])
@@ -90,7 +94,7 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
         extensions: [
           lineNumbers(), highlightActiveLineGutter(), history(), bracketMatching(),
           closeBrackets(), indentOnInput(), language, syntaxHighlighting(highlighting),
-          autocompletion({ override: [complete] }),
+          localeConfig.of([]),
           keymap.of([
             { key: 'Mod-Enter', run: () => { callbacks.current.onRun(); return true } },
             ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab,
@@ -99,7 +103,7 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
           EditorState.changeFilter.of(transaction => transaction.newDoc.length <= MAX_SOURCE_LENGTH),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({
-            'aria-label': 'Logo code editor', 'aria-describedby': 'editor-keyboard-help',
+            'aria-describedby': 'editor-keyboard-help',
             spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off',
           }),
           EditorView.updateListener.of(update => {
@@ -115,10 +119,18 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
     })
     view.scrollDOM.tabIndex = 0
     view.scrollDOM.setAttribute('role', 'region')
-    view.scrollDOM.setAttribute('aria-label', 'Scrollable code area')
     editor.current = view
     return () => { view.destroy(); editor.current = null }
-  }, [])
+  }, [localeConfig])
+  useEffect(() => {
+    const view = editor.current
+    if (!view) return
+    view.dispatch({ effects: localeConfig.reconfigure([
+      EditorView.contentAttributes.of({ 'aria-label': t('Logo code editor') }),
+      autocompletion({ override: [context => complete(context, t)] }),
+    ]) })
+    view.scrollDOM.setAttribute('aria-label', t('Scrollable code area'))
+  }, [localeConfig, t])
   useEffect(() => {
     const view = editor.current
     if (view && view.state.doc.toString() !== value) {
@@ -142,20 +154,20 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
   }), [])
 
   const messages = {
-    ready: 'Ready when you are',
-    running: 'A little turtle magic in progress…',
-    done: 'Nicely done. What will you try next?',
-    stopped: 'Taking a breather. Ready to try again?',
-    error: 'Let’s try a little change',
+    ready: t("Ready when you are"),
+    running: t("A little turtle magic in progress…"),
+    done: t("Nicely done. What will you try next?"),
+    stopped: t("Taking a breather. Ready to try again?"),
+    error: t("Let’s try a little change"),
   }
 
   return (
     <section className="panel editor-panel" aria-labelledby="editor-title">
       <header className="panel-header">
-        <div className="panel-heading"><span className="panel-step">01</span><h2 id="editor-title">Your code</h2></div>
+        <div className="panel-heading"><span className="panel-step">01</span><h2 id="editor-title">{t("Your code")}</h2></div>
         <span className="language-tag">LOGO</span>
       </header>
-      <div className="editor-file-bar"><span><i />my-drawing.logo</span><div className="icon-actions"><button className="icon-button" onClick={() => { if (editor.current) undo(editor.current) }} aria-label="Undo" title="Undo (⌘/Ctrl Z)"><Undo2 size={15} /></button><button ref={redoControl} className="icon-button" onClick={() => { if (editor.current) redo(editor.current) }} aria-label="Redo" title="Redo"><Redo2 size={15} /></button></div></div>
+      <div className="editor-file-bar"><span><i />my-drawing.logo</span><div className="icon-actions"><button className="icon-button" onClick={() => { if (editor.current) undo(editor.current) }} aria-label={t("Undo")} title={t("Undo (⌘/Ctrl Z)")}><Undo2 size={15} /></button><button ref={redoControl} className="icon-button" onClick={() => { if (editor.current) redo(editor.current) }} aria-label={t("Redo")} title={t("Redo")}><Redo2 size={15} /></button></div></div>
       <div className="code-editor" ref={host} onKeyDownCapture={event => {
         if (event.key === 'Escape') {
           escapeNextTab.current = true
@@ -169,15 +181,15 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
           target?.focus()
         } else if (event.key !== 'Shift') escapeNextTab.current = false
       }} />
-      <div className="editor-position"><span>Ln {cursor.line}, Col {cursor.column}</span><span>Make a little magic <span aria-hidden="true">✧</span></span></div>
+      <div className="editor-position"><span>{t('Ln {line}, Col {column}', cursor)}</span><span>{t("Make a little magic")} <span aria-hidden="true">✧</span></span></div>
       <div className={`output-area ${issue ? 'has-error' : ''}`} role={issue ? 'alert' : 'status'} aria-live={status === 'running' ? 'off' : 'polite'}>
         <div className="output-heading">{issue ? <CircleAlert size={15} /> : status === 'done' ? <Check size={15} /> : <ArrowRight size={15} />}<span>{messages[status]}</span></div>
-        {issue && <><strong>{issue.message}</strong><p>{issue.hint}</p></>}
-        {output && <pre aria-label="Program output">{output}</pre>}
-        {!issue && !output && <p>{status === 'ready' ? 'Your turtle is listening. Tell it what to draw!' : status === 'done' ? 'Change a number, add a turn, make it yours.' : status === 'running' ? 'You can stop at any time.' : 'Your code and drawing are still here.'}</p>}
+        {issue && <><strong>{t(issue.message)}</strong><p>{t(issue.hint)}</p></>}
+        {output && <pre aria-label={t("Program output")}>{output}</pre>}
+        {!issue && !output && <p>{status === 'ready' ? t("Your turtle is listening. Tell it what to draw!") : status === 'done' ? t("Change a number, add a turn, make it yours.") : status === 'running' ? t("You can stop at any time.") : t("Your code and drawing are still here.")}</p>}
       </div>
-      <div className="editor-run-bar"><button ref={runControl} className="run-button" onClick={onRun} disabled={status === 'running' || !value.trim()}><Play size={16} fill="currentColor" />Run code<CornerDownLeft size={14} /></button><button ref={stopControl} className="stop-button" onClick={onStop} disabled={status !== 'running'}><Square size={12} fill="currentColor" />Stop</button></div>
-      <div className="keyboard-hint" id="editor-keyboard-help"><kbd>⌘ / Ctrl</kbd> + <kbd>Enter</kbd> to run <span>· Esc, then Tab to leave editor</span></div>
+      <div className="editor-run-bar"><button ref={runControl} className="run-button" onClick={onRun} disabled={status === 'running' || !value.trim()}><Play size={16} fill="currentColor" />{t("Run code")}<CornerDownLeft size={14} /></button><button ref={stopControl} className="stop-button" onClick={onStop} disabled={status !== 'running'}><Square size={12} fill="currentColor" />{t("Stop")}</button></div>
+      <div className="keyboard-hint" id="editor-keyboard-help"><kbd>⌘ / Ctrl</kbd> + <kbd>Enter</kbd> {t("to run")} <span>{t("· Esc, then Tab to leave editor")}</span></div>
     </section>
   )
 }

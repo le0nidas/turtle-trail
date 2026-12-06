@@ -44,12 +44,13 @@ export const commands: Command[] = [
 export const categories: Category[] = ['Movement', 'Drawing', 'Loops', 'Numbers', 'Variables']
 export const supportedNames = new Set(commands.flatMap(({ name, aliases }) => [name, ...aliases]))
 
-export function searchCommands(query: string, category: Category | 'All' = 'All'): Command[] {
-  const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
+export function searchCommands(query: string, category: Category | 'All' = 'All', translate = (text: string) => text): Command[] {
+  const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+  const words = normalize(query).trim().split(/\s+/).filter(Boolean)
   return commands.filter(command =>
     (category === 'All' || command.category === category) &&
-    words.every(word => [command.name, ...command.aliases, command.description, command.syntax]
-      .join(' ').toLowerCase().includes(word)),
+    words.every(word => normalize([command.name, ...command.aliases, command.description, command.syntax,
+      translate(command.description), translate(command.category)].join(' ')).includes(word)),
   )
 }
 
