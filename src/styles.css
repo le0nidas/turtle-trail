@@ -139,7 +139,7 @@ kbd { font-family: inherit; font-size: inherit; }
 .canvas-square { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); position: relative; overflow: hidden; }
 .canvas-square canvas { display: block; width: 100%; height: 100%; }
 .edge-distances { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.edge-distances line { stroke: #28644f; stroke-width: 1.5; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.edge-distances line { stroke: #28644f; stroke-opacity: .35; stroke-width: 1; stroke-dasharray: 3 6; vector-effect: non-scaling-stroke; }
 .edge-distances rect { fill: #fffefa; stroke: #28644f; stroke-width: 1; }
 .edge-distances text { fill: #204b3d; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stage-turtle { position: absolute; width: 37px; height: 37px; color: #518366; filter: drop-shadow(0 2px 2px #355d381c); pointer-events: none; }

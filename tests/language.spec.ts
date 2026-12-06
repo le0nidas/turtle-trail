@@ -94,9 +94,11 @@ test('keeps Greek layouts and controls accessible on desktop and mobile', async 
   await page.getByRole('button', { name: 'Toggle edge distances' }).click()
   await page.getByLabel('Language', { exact: true }).selectOption('el')
   await expect(page.getByRole('button', { name: 'Εναλλαγή αποστάσεων από τις άκρες' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.edge-distances text')).toHaveText(Array(4).fill('320 βήματα'))
+  await expect(page.locator('.edge-distances text')).toHaveText([
+    ...Array(4).fill('320 βήματα'), ...Array(4).fill('453 βήματα'),
+  ])
   await expect(page.locator('.edge-distances')).toHaveAttribute('aria-label',
-    'Αποστάσεις από τις άκρες του καμβά σε βήματα: πάνω 320, δεξιά 320, κάτω 320, αριστερά 320.')
+    'Αποστάσεις από τις άκρες και τις γωνίες του καμβά σε βήματα: πάνω 320, δεξιά 320, κάτω 320, αριστερά 320, πάνω αριστερά 453, πάνω δεξιά 453, κάτω δεξιά 453, κάτω αριστερά 453.')
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await expect(page.getByLabel('Γλώσσα', { exact: true })).toBeVisible()

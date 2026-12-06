@@ -55,7 +55,7 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
         <div className="panel-heading"><span className="panel-step">02</span><h2 id="stage-title">{t("Your canvas")}</h2></div>
         <div className="icon-actions">
           <button className={`icon-button ${grid ? 'is-active' : ''}`} onClick={() => setGrid(!grid)} aria-label={t("Toggle canvas grid")} aria-pressed={grid} title={t("Show or hide grid")}><Grid2X2 size={17} /></button>
-          <button className={`icon-button ${measure ? 'is-active' : ''}`} onClick={() => setMeasure(!measure)} aria-label={t("Toggle edge distances")} aria-pressed={measure} title={t("Show or hide distances to canvas edges")}><Ruler size={17} /></button>
+          <button className={`icon-button ${measure ? 'is-active' : ''}`} onClick={() => setMeasure(!measure)} aria-label={t("Toggle edge distances")} aria-pressed={measure} title={t("Show or hide distances to canvas edges and corners")}><Ruler size={17} /></button>
           <button className="icon-button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? t("Shrink canvas") : t("Expand canvas")} aria-expanded={expanded} title={expanded ? t("Shrink canvas") : t("Expand canvas")}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
         </div>
       </header>

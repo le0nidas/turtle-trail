@@ -15,15 +15,41 @@ test.beforeEach(async ({ page }) => {
   await expect(codeEditor(page)).toBeVisible()
 })
 
-test('toggles live edge distances independently of the grid and resets them with the turtle', async ({ page }) => {
+test('toggles live edge and corner distances independently of the grid and resets them with the turtle', async ({ page }) => {
   const toggle = page.getByRole('button', { name: 'Toggle edge distances' })
   const overlay = page.locator('.edge-distances')
   const expectDistances = async (top: number, right: number, bottom: number, left: number) => {
+    const topLeft = Math.round(Math.hypot(top, left))
+    const topRight = Math.round(Math.hypot(top, right))
+    const bottomRight = Math.round(Math.hypot(bottom, right))
+    const bottomLeft = Math.round(Math.hypot(bottom, left))
     await expect(overlay).toHaveAttribute('aria-label',
-      `Distance to canvas edges in steps: top ${top}, right ${right}, bottom ${bottom}, left ${left}.`)
-    for (const [edge, distance] of Object.entries({ top, right, bottom, left })) {
+      `Distance to canvas edges and corners in steps: top ${top}, right ${right}, bottom ${bottom}, left ${left}, top left ${topLeft}, top right ${topRight}, bottom right ${bottomRight}, bottom left ${bottomLeft}.`)
+    for (const [edge, distance] of Object.entries({ top, right, bottom, left, topLeft, topRight, bottomRight, bottomLeft })) {
       await expect(overlay.locator(`[data-edge="${edge}"]`)).toHaveAttribute('data-distance', String(distance))
       await expect(overlay.locator(`[data-edge="${edge}"] text`)).toHaveText(`${distance} steps`)
+    }
+    const lines = overlay.locator('line')
+    await expect(lines).toHaveCount(8)
+    for (const [index, endX, endY] of [[4, 0, 0], [5, 640, 0], [6, 640, 640], [7, 0, 640]]) {
+      await expect(lines.nth(index)).toHaveAttribute('x1', String(left))
+      await expect(lines.nth(index)).toHaveAttribute('y1', String(top))
+      await expect(lines.nth(index)).toHaveAttribute('x2', String(endX))
+      await expect(lines.nth(index)).toHaveAttribute('y2', String(endY))
+    }
+    const positions = await overlay.locator('[data-edge] > g').evaluateAll(groups =>
+      groups.map(group => {
+        const matrix = (group as SVGGElement).transform.baseVal.getItem(0).matrix
+        return { x: matrix.e, y: matrix.f }
+      }))
+    for (const [index, label] of positions.entries()) {
+      expect(label.x).toBeGreaterThanOrEqual(65)
+      expect(label.x).toBeLessThanOrEqual(575)
+      expect(label.y).toBeGreaterThanOrEqual(20)
+      expect(label.y).toBeLessThanOrEqual(620)
+      for (const other of positions.slice(index + 1)) {
+        expect(Math.abs(label.x - other.x) >= 128 || Math.abs(label.y - other.y) >= 40).toBe(true)
+      }
     }
   }
   await expect(toggle).toHaveAttribute('aria-pressed', 'false')
@@ -32,6 +58,8 @@ test('toggles live edge distances independently of the grid and resets them with
   await page.keyboard.press('Space')
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   await expectDistances(320, 320, 320, 320)
+  await expect(overlay.locator('line').first()).toHaveCSS('stroke-width', '1px')
+  await expect(overlay.locator('line').first()).toHaveCSS('stroke-opacity', '0.35')
   await page.getByRole('button', { name: 'Toggle canvas grid' }).click()
   await expectDistances(320, 320, 320, 320)
 
