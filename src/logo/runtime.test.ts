@@ -36,6 +36,27 @@ describe('Logo beginner dialect', () => {
     expect(runtime.output.join('')).toBe('1\n2\n')
   })
 
+  it.each([
+    ['sin 0', 0], ['sin 30', 0.5], ['SIN 90', 1], ['sin (0 - 90)', -1], ['sin 450', 1],
+    ['cos 0', 1], ['cos 60', 0.5], ['COS 90', 0], ['cos 180', -1], ['cos (0 - 60)', 0.5],
+    ['(sin 30)', 0.5], ['cos(60)', 0.5],
+  ])('evaluates %s in degrees', async (expression, expected) => {
+    const runtime = setup()
+    await runtime.run(`print ${expression}`)
+    expect(Number(runtime.output.join('').trim())).toBeCloseTo(expected)
+  })
+
+  it('uses sine and cosine with variables, arithmetic, and drawing commands', async () => {
+    const runtime = setup()
+    await runtime.run('make "angle 30 setxy 100 * (cos :angle) 100 * (sin :angle)')
+    expect(runtime.turtle.state.x).toBeCloseTo(100 * Math.sqrt(3) / 2)
+    expect(runtime.turtle.state.y).toBeCloseTo(50)
+  })
+
+  it.each(['sin', 'cos', 'sin "hello', 'cos [60]'])('rejects invalid trigonometric inputs: %s', async source => {
+    await expect(setup().run(`print ${source}`)).rejects.toBeDefined()
+  })
+
   it('defines procedures with inputs without dynamic JavaScript evaluation', async () => {
     const runtime = setup()
     await runtime.run('to square :size repeat 4 [fd :size rt 90] end square 30')
@@ -144,6 +165,8 @@ describe('reference content', () => {
     expect(searchCommands('pen', 'Drawing').length).toBeGreaterThan(0)
     expect(searchCommands('xyz')).toHaveLength(0)
     expect(searchCommands('forward', 'Numbers')).toHaveLength(0)
+    expect(searchCommands('sine', 'Numbers').map(command => command.name)).toContain('sin')
+    expect(searchCommands('cosine', 'Numbers').map(command => command.name)).toEqual(['cos'])
   })
 
   it('provides helpful errors without fabricated source lines', () => {

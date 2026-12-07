@@ -31,7 +31,7 @@ No installation is needed to [play online](https://www.turtle-trail.tech/).
 
 - **Write, run, explore.** A CodeMirror editor with syntax highlighting, autocomplete, undo, and friendly error messages.
 - **Watch your ideas take shape.** An animated canvas with adjustable drawing speed, a grid, turtle coordinates, and an expanded view. Toggle the ruler to see the turtle’s distance to each canvas edge and all four corners in Logo steps; these guides stay out of saved pictures.
-- **Find your next turtle word.** Search 26 documented commands across movement, drawing, loops, numbers, and variables. Insert examples straight into your code.
+- **Find your next turtle word.** Search 28 documented commands across movement, drawing, loops, numbers, and variables, including `sin` and `cos` for angles in degrees. Insert examples straight into your code.
 - **Borrow a little inspiration.** Six starter projects: a square, triangle, star, spiral, flower, and a reusable shape recipe.
 - **Keep what you create.** Your current project saves in this browser. Download and reopen `.logo` files, or save your drawing as a PNG.
 - **Make yourself at home.** English and Greek interfaces, with a responsive layout for smaller screens. Logo command names stay in English.

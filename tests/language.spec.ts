@@ -42,7 +42,7 @@ test('localizes command search, examples, dialogs, and runtime errors', async ({
   await page.getByLabel('Κατηγορία εντολών').selectOption('Numbers')
   await expect(page.getByText('Δεν βρέθηκαν λέξεις της χελώνας')).toBeVisible()
   await page.getByRole('button', { name: 'Εμφάνιση όλων των εντολών' }).click()
-  await expect(page.locator('.command-card')).toHaveCount(26)
+  await expect(page.locator('.command-card')).toHaveCount(28)
   await page.getByRole('button', { name: 'Βιβλίο ιδεών', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('Ένα αστέρι γεννιέται')
   await page.keyboard.press('Escape')
@@ -66,15 +66,15 @@ test('translates command syntax hints in the guide and autocomplete without chan
 
   const editor = page.locator('.cm-content')
   await editor.fill('forw')
-  await editor.press('Control-Space')
+  await editor.press('Control+Space')
   await expect(page.locator('.cm-completionDetail')).toHaveText('forward απόσταση')
-  await editor.press('Enter')
+  await page.locator('.cm-completionLabel').filter({ hasText: /^forward$/ }).click()
   await expect(editor).toHaveText('forward')
 
   await page.getByLabel('Γλώσσα', { exact: true }).selectOption('en')
   await expect(page.locator('#command-left code')).toHaveText('left degrees')
   await editor.fill('lef')
-  await editor.press('Control-Space')
+  await editor.press('Control+Space')
   await expect(page.locator('.cm-completionDetail')).toHaveText('left degrees')
 })
 

@@ -76,5 +76,7 @@ describe('translations', () => {
     expect(searchCommands('μπροστά', 'Numbers', t)).toEqual([])
     expect(searchCommands('forward αποσταση', 'All', t).map(command => command.name)).toEqual(['forward'])
     expect(searchCommands('left μοιρες', 'All', t).map(command => command.name)).toEqual(['left'])
+    expect(searchCommands('ημιτονο', 'Numbers', t).map(command => command.name)).toContain('sin')
+    expect(searchCommands('συνημιτονο', 'Numbers', t).map(command => command.name)).toEqual(['cos'])
   })
 })

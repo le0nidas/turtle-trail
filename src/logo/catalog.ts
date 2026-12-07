@@ -35,6 +35,8 @@ export const commands: Command[] = [
   command('difference', [], 'Numbers', 'Subtract the second number from the first. Or use -.', 'difference number number', 'print difference 100 25'),
   command('product', [], 'Numbers', 'Multiply two numbers. You can also use *.', 'product number number', 'print product 5 10'),
   command('quotient', [], 'Numbers', 'Divide the first number by the second. Or use /.', 'quotient number number', 'print quotient 360 5'),
+  command('sin', [], 'Numbers', 'Find the sine of an angle in degrees, not radians. The result is between -1 and 1. Try sin 90 to get 1.', 'sin degrees', 'print sin 90\nforward 100 * (sin 30)'),
+  command('cos', [], 'Numbers', 'Find the cosine of an angle in degrees, not radians. The result is between -1 and 1. Try cos 0 to get 1.', 'cos degrees', 'print cos 0\nforward 100 * (cos 60)'),
   command('random', [], 'Numbers', 'Pick a random whole number from 0 up to, but not including, your number.', 'random number', 'repeat 12 [\n  forward 20 + random 60\n  right random 180\n]'),
   command('make', [], 'Variables', 'Save a value with a name. Read it later with a colon.', 'make "name value', 'make "size 80\nforward :size'),
   command('to', [], 'Variables', 'Teach your turtle a new command. Finish the recipe with end.', 'to name :input … end', 'to square :size\n  repeat 4 [ forward :size right 90 ]\nend\nsquare 80'),
