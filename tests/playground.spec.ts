@@ -60,6 +60,9 @@ test('toggles live edge and corner distances independently of the grid and reset
   await expectDistances(320, 320, 320, 320)
   await expect(overlay.locator('line').first()).toHaveCSS('stroke-width', '1px')
   await expect(overlay.locator('line').first()).toHaveCSS('stroke-opacity', '0.35')
+  await expect(overlay.locator('rect').first()).toHaveCSS('stroke-opacity', '0.35')
+  await expect(overlay.locator('text').first()).toHaveCSS('fill-opacity', '0.35')
+  await expect(overlay.locator('text').first()).toHaveCSS('font-weight', '400')
   await page.getByRole('button', { name: 'Toggle canvas grid' }).click()
   await expectDistances(320, 320, 320, 320)
 
