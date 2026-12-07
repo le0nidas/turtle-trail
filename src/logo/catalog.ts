@@ -30,6 +30,7 @@ export const commands: Command[] = [
   command('hideturtle', ['ht'], 'Drawing', 'Hide the turtle so you can admire its artwork.', 'hideturtle', 'hideturtle'),
   command('showturtle', ['st'], 'Drawing', 'Bring your turtle back into view.', 'showturtle', 'showturtle'),
   command('repeat', [], 'Loops', 'Do the instructions inside the brackets more than once.', 'repeat times [ instructions ]', 'repeat 4 [\n  forward 100\n  right 90\n]'),
+  command('for', [], 'Loops', 'Count from start to end, including the end when reached. Read the counter with a colon. The optional step changes the count; leave it out to count up or down by 1.', 'for [name start end step] [ instructions ]', 'for [size 10 100 10] [\n  forward :size\n  right 90\n]'),
   command('repcount', [], 'Loops', 'Find the current turn of a repeat, starting at 1.', 'repcount', 'repeat 20 [\n  forward repcount * 5\n  right 90\n]'),
   command('sum', [], 'Numbers', 'Add two numbers. You can also use +.', 'sum number number', 'print sum 20 30'),
   command('difference', [], 'Numbers', 'Subtract the second number from the first. Or use -.', 'difference number number', 'print difference 100 25'),

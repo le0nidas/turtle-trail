@@ -42,7 +42,7 @@ test('localizes command search, examples, dialogs, and runtime errors', async ({
   await page.getByLabel('Κατηγορία εντολών').selectOption('Numbers')
   await expect(page.getByText('Δεν βρέθηκαν λέξεις της χελώνας')).toBeVisible()
   await page.getByRole('button', { name: 'Εμφάνιση όλων των εντολών' }).click()
-  await expect(page.locator('.command-card')).toHaveCount(28)
+  await expect(page.locator('.command-card')).toHaveCount(29)
   await page.getByRole('button', { name: 'Βιβλίο ιδεών', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('Ένα αστέρι γεννιέται')
   await page.keyboard.press('Escape')

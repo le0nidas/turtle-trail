@@ -40,6 +40,31 @@ test('documents, autocompletes, and runs sine and cosine commands', async ({ pag
   }
 })
 
+test('documents, autocompletes, and runs for loops', async ({ page }) => {
+  await page.getByLabel('Command category').selectOption('Loops')
+  await page.getByRole('searchbox', { name: 'Search commands' }).fill('for')
+  await expect(page.locator('.command-card')).toHaveCount(1)
+  await page.getByRole('button', { name: 'for', exact: true }).click()
+  const detail = page.locator('#command-for')
+  await expect(detail.locator('code')).toHaveText('for [name start end step] [ instructions ]')
+  await setCode(page, '')
+  await detail.getByRole('button', { name: 'Insert example' }).click()
+  await expect(codeEditor(page)).toContainText('for [size 10 100 10]')
+  await page.getByLabel('Drawing speed').selectOption('3')
+  await runButton(page).click()
+  await expect(done(page)).toBeVisible()
+  await expect(page.getByTestId('stage')).toHaveAttribute('data-segments', '10')
+
+  await setCode(page, 'fo')
+  await codeEditor(page).press('Control+Space')
+  await page.locator('.cm-completionLabel').filter({ hasText: /^for$/ }).click()
+  await expect(codeEditor(page)).toHaveText('for')
+  await setCode(page, 'for [i 3 1] [print :i]')
+  await runButton(page).click()
+  await expect(done(page)).toBeVisible()
+  await expect(page.getByLabel('Program output')).toHaveText('3\n2\n1')
+})
+
 test('toggles live edge and corner distances independently of the grid and resets them with the turtle', async ({ page }) => {
   const toggle = page.getByRole('button', { name: 'Toggle edge distances' })
   const overlay = page.locator('.edge-distances')
@@ -150,7 +175,7 @@ test('searches aliases and descriptions and inserts examples without replacing c
   await page.getByLabel('Command category').selectOption('Numbers')
   await expect(page.getByText('No turtle words found')).toBeVisible()
   await page.getByRole('button', { name: 'Show all commands' }).click()
-  await expect(page.locator('.command-card')).toHaveCount(28)
+  await expect(page.locator('.command-card')).toHaveCount(29)
 })
 
 test('reports errors gently and allows a corrected program to run', async ({ page }) => {

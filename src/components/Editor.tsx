@@ -24,7 +24,7 @@ const language = StreamLanguage.define({
     if (stream.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i)) return 'number'
     if (stream.match(/[a-z][\w.?]*/i)) {
       const word = stream.current().toLowerCase()
-      if (['repeat', 'to', 'end'].includes(word)) return 'keyword'
+      if (['repeat', 'for', 'to', 'end'].includes(word)) return 'keyword'
       return supportedNames.has(word) ? 'standard(variableName)' : 'variableName'
     }
     stream.next()

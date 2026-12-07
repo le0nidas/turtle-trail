@@ -37,6 +37,42 @@ describe('Logo beginner dialect', () => {
   })
 
   it.each([
+    ['1 3', '1\n2\n3\n'],
+    ['3 1', '3\n2\n1\n'],
+    ['1 6 2', '1\n3\n5\n'],
+    ['6 1 -2', '6\n4\n2\n'],
+    ['0 1 0.5', '0\n0.5\n1\n'],
+    ['2 2', '2\n'],
+    ['3 1 1', ''],
+    ['1 3 -1', ''],
+  ])('counts through for bounds [%s]', async (bounds, expected) => {
+    const runtime = setup()
+    await runtime.run(`FOR [i ${bounds}] [print :i]`)
+    expect(runtime.output.join('')).toBe(expected)
+  })
+
+  it('uses variables and expressions in for bounds and draws with the counter', async () => {
+    const runtime = setup()
+    await runtime.run('make "start 10 make "limit 30 for [size :start :limit [5 + 5]] [fd :size]')
+    expect(runtime.frames.flatMap(frame => frame.lines)).toHaveLength(3)
+    expect(runtime.turtle.state.y).toBe(60)
+  })
+
+  it('nests for loops inside repeats without changing repcount', async () => {
+    const runtime = setup()
+    await runtime.run('repeat 2 [for [i 1 2] [for [j 2 1] [print :i * :j]] print repcount]')
+    expect(runtime.output.join('')).toBe('2\n1\n4\n2\n1\n2\n1\n4\n2\n2\n')
+  })
+
+  it.each(['for', 'for [] []', 'for [i 1] []', 'for "i []', 'for [i 1 3] [fd 10'])('rejects malformed for loops: %s', async source => {
+    await expect(setup().run(source)).rejects.toBeDefined()
+  })
+
+  it.each(['for [i 1 1000000] []', 'for [i 1 3 0] []'])('bounds runaway for loops: %s', async source => {
+    await expect(setup().run(source)).rejects.toThrow('execution limit')
+  })
+
+  it.each([
     ['sin 0', 0], ['sin 30', 0.5], ['SIN 90', 1], ['sin (0 - 90)', -1], ['sin 450', 1],
     ['cos 0', 1], ['cos 60', 0.5], ['COS 90', 0], ['cos 180', -1], ['cos (0 - 60)', 0.5],
     ['(sin 30)', 0.5], ['cos(60)', 0.5],
