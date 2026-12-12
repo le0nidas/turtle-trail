@@ -161,6 +161,7 @@ export const greek: Record<string, string> = {
   'Your canvas': 'Ο καμβάς σου',
   'Toggle canvas grid': 'Εναλλαγή πλέγματος καμβά',
   'Show or hide grid': 'Εμφάνιση ή απόκρυψη πλέγματος',
+  '{steps} steps between dots': '{steps} βήματα ανάμεσα στις τελείες',
   'Toggle edge distances': 'Εναλλαγή αποστάσεων από τις άκρες',
   'Show or hide distances to canvas edges and corners': 'Εμφάνιση ή απόκρυψη αποστάσεων από τις άκρες και τις γωνίες του καμβά',
   'Distance to canvas edges and corners in steps: top {top}, right {right}, bottom {bottom}, left {left}, top left {topLeft}, top right {topRight}, bottom right {bottomRight}, bottom left {bottomLeft}.': 'Αποστάσεις από τις άκρες και τις γωνίες του καμβά σε βήματα: πάνω {top}, δεξιά {right}, κάτω {bottom}, αριστερά {left}, πάνω αριστερά {topLeft}, πάνω δεξιά {topRight}, κάτω δεξιά {bottomRight}, κάτω αριστερά {bottomLeft}.',

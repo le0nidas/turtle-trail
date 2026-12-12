@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Download, Grid2X2, Maximize2, Minimize2, RotateCcw, Ruler } from 'lucide-react'
 import { STAGE_SIZE } from '../logo/protocol'
 import type { Scene } from '../logo/protocol'
-import { downloadBlob, renderScene, safeFilename } from '../logo/render'
+import { downloadBlob, GRID_SPACING, renderScene, safeFilename } from '../logo/render'
 import type { RunStatus } from '../hooks/useRunner'
 import { Turtle } from './Turtle'
 import { EdgeDistances } from './EdgeDistances'
@@ -68,6 +68,14 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
           {!measure && scene.segments.length === 0 && status === 'ready' && <div className="canvas-invitation"><span>{t("Your next adventure starts here.")}</span><span>{t("Press")} <strong>{t("Run code")}</strong> {t("to wake up your turtle.")}</span></div>}
           {!measure && <><span className="axis-label north">+ y</span><span className="axis-label east">+ x</span></>}
         </div></div>
+        {grid && <div className="grid-scale">
+          <svg width="44" height="16" viewBox="0 0 44 16" aria-hidden="true">
+            <path d="M6 8H38M6 4V12M38 4V12" fill="none" stroke="currentColor" />
+            <circle cx="6" cy="8" r="2.5" fill="currentColor" />
+            <circle cx="38" cy="8" r="2.5" fill="currentColor" />
+          </svg>
+          <span>{t('{steps} steps between dots', { steps: GRID_SPACING })}</span>
+        </div>}
         <div className="canvas-coordinates"><span>x <b data-testid="turtle-x">{Math.round(turtle.x)}</b></span><span>y <b data-testid="turtle-y">{Math.round(turtle.y)}</b></span><span>{t("direction")} <b>{Math.round(turtle.heading)}°</b></span><span className="pen-indicator"><i style={{ backgroundColor: turtle.color }} />{t("pen")} {turtle.penDown ? t("down") : t("up")}</span></div>
       </div>
       <footer className="stage-controls">

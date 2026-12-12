@@ -1,6 +1,8 @@
 import { STAGE_SIZE } from './protocol'
 import type { Scene } from './protocol'
 
+export const GRID_SPACING = 20
+
 export function renderScene(canvas: HTMLCanvasElement, scene: Scene, grid = false) {
   const context = canvas.getContext('2d')
   if (!context) return false
@@ -9,16 +11,16 @@ export function renderScene(canvas: HTMLCanvasElement, scene: Scene, grid = fals
   context.fillStyle = scene.turtle.background
   context.fillRect(0, 0, STAGE_SIZE, STAGE_SIZE)
   if (grid) {
-    context.fillStyle = '#d8e0d9'
-    for (let x = 0; x <= STAGE_SIZE; x += 20) {
-      for (let y = 0; y <= STAGE_SIZE; y += 20) {
+    context.fillStyle = '#7b9182'
+    for (let x = 0; x <= STAGE_SIZE; x += GRID_SPACING) {
+      for (let y = 0; y <= STAGE_SIZE; y += GRID_SPACING) {
         context.beginPath()
-        context.arc(x, y, 0.8, 0, Math.PI * 2)
+        context.arc(x, y, 1.5, 0, Math.PI * 2)
         context.fill()
       }
     }
-    context.strokeStyle = '#e9ede8'
-    context.lineWidth = 0.6
+    context.strokeStyle = '#a8b8ad'
+    context.lineWidth = 0.9
     context.beginPath()
     context.moveTo(STAGE_SIZE / 2, 0)
     context.lineTo(STAGE_SIZE / 2, STAGE_SIZE)

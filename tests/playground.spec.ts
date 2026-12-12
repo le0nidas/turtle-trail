@@ -65,6 +65,47 @@ test('documents, autocompletes, and runs for loops', async ({ page }) => {
   await expect(page.getByLabel('Program output')).toHaveText('3\n2\n1')
 })
 
+test('shows a clear grid boundary and 20-step spacing with or without the ruler', async ({ page }) => {
+  const stage = page.getByTestId('stage')
+  const legend = page.getByText('20 steps between dots', { exact: true })
+  const gridToggle = page.getByRole('button', { name: 'Toggle canvas grid' })
+  const readGridPixels = () => stage.locator('canvas').evaluate(canvas => {
+    const context = (canvas as HTMLCanvasElement).getContext('2d')!
+    return [40, 80].map(x => [...context.getImageData(x, 40, 1, 1).data])
+  })
+  const expectBoundary = async () => {
+    const border = await stage.evaluate(element => {
+      const style = getComputedStyle(element, '::after')
+      return { width: style.borderTopWidth, color: style.borderTopColor, pointerEvents: style.pointerEvents }
+    })
+    expect(border).toEqual({ width: '2px', color: 'rgb(123, 145, 130)', pointerEvents: 'none' })
+  }
+  await expect(legend).toBeVisible()
+  await expectBoundary()
+  expect(await readGridPixels()).toEqual([[123, 145, 130, 255], [123, 145, 130, 255]])
+  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
+  await expect(legend).toBeVisible()
+  await expectBoundary()
+  expect(await readGridPixels()).toEqual([[123, 145, 130, 255], [123, 145, 130, 255]])
+  await gridToggle.click()
+  await expect(legend).toHaveCount(0)
+  await expectBoundary()
+  expect(await readGridPixels()).toEqual([[255, 255, 255, 255], [255, 255, 255, 255]])
+  await expect(page.locator('.edge-distances')).toBeVisible()
+  await gridToggle.click()
+  await page.getByRole('button', { name: 'Expand canvas' }).click()
+  await expect(legend).toBeVisible()
+  await expectBoundary()
+  await page.keyboard.press('Escape')
+  await page.getByLabel('Language').selectOption('el')
+  await expect(page.getByText('20 βήματα ανάμεσα στις τελείες', { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Καμβάς', exact: true }).click()
+  await expect(page.locator('.grid-scale')).toBeVisible()
+  await expectBoundary()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
+})
+
 test('toggles live edge and corner distances independently of the grid and resets them with the turtle', async ({ page }) => {
   const toggle = page.getByRole('button', { name: 'Toggle edge distances' })
   const overlay = page.locator('.edge-distances')

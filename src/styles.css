@@ -137,7 +137,10 @@ kbd { font-family: inherit; font-size: inherit; }
 .drawing { background: #ce9764; animation: breathe 1.4s infinite; }
 .canvas-viewport { container-type: size; flex: 1; min-height: 0; display: grid; place-items: center; margin: 0 9px; }
 .canvas-square { width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); position: relative; overflow: hidden; }
+.canvas-square::after { content: ''; position: absolute; inset: 0; border: 2px solid #7b9182; pointer-events: none; }
 .canvas-square canvas { display: block; width: 100%; height: 100%; }
+.grid-scale { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px 0; color: #496652; font-size: 11px; line-height: 1.5; }
+.grid-scale svg { flex-shrink: 0; }
 .edge-distances { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .edge-distances line { stroke: #28644f; stroke-opacity: .35; stroke-width: 1; stroke-dasharray: 3 6; vector-effect: non-scaling-stroke; }
 .edge-distances rect { fill: #fffefa; stroke: #28644f; stroke-opacity: .35; stroke-width: 1; }
