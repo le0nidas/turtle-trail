@@ -198,6 +198,7 @@ export const greek: Record<string, string> = {
   'Show or hide distances to canvas edges and corners': 'Εμφάνιση ή απόκρυψη αποστάσεων από τις άκρες και τις γωνίες του καμβά',
   'Distance to canvas edges and corners in steps: top {top}, right {right}, bottom {bottom}, left {left}, top left {topLeft}, top right {topRight}, bottom right {bottomRight}, bottom left {bottomLeft}.': 'Αποστάσεις από τις άκρες και τις γωνίες του καμβά σε βήματα: πάνω {top}, δεξιά {right}, κάτω {bottom}, αριστερά {left}, πάνω αριστερά {topLeft}, πάνω δεξιά {topRight}, κάτω δεξιά {bottomRight}, κάτω αριστερά {bottomLeft}.',
   '{distance} steps': '{distance} βήματα',
+  'Distance to selected dot: {distance} steps.': 'Απόσταση από την επιλεγμένη τελεία: {distance} βήματα.',
   'Shrink canvas': 'Σμίκρυνση καμβά',
   'Expand canvas': 'Μεγέθυνση καμβά',
   'Turtle at work': 'Η χελώνα δουλεύει',

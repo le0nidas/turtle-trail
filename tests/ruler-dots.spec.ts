@@ -1,0 +1,103 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+async function pointAt(page: Page, x: number, y: number) {
+  const stage = page.getByTestId('stage')
+  const bounds = (await stage.boundingBox())!
+  await stage.hover({ position: { x: x / 640 * bounds.width, y: y / 640 * bounds.height } })
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/')
+})
+
+test('measures hovered dots only with the ruler and grid enabled', async ({ page }) => {
+  const preview = page.locator('.dot-distance')
+  const ruler = page.getByRole('button', { name: 'Toggle edge distances' })
+  const grid = page.getByRole('button', { name: 'Toggle canvas grid' })
+  await pointAt(page, 380, 240)
+  await expect(preview).toHaveCount(0)
+  await ruler.click()
+  const picture = await page.locator('canvas').evaluate(canvas => canvas.toDataURL())
+  await pointAt(page, 380, 240)
+  await expect(preview).toHaveAccessibleName('Distance to selected dot: 100 steps.')
+  await expect(preview.locator('text')).toHaveText('100 steps')
+  await expect(preview.locator('line')).toHaveAttribute('x1', '320')
+  await expect(preview.locator('line')).toHaveAttribute('y1', '320')
+  await expect(preview.locator('line')).toHaveAttribute('x2', '380')
+  await expect(preview.locator('line')).toHaveAttribute('y2', '240')
+  expect(await page.locator('canvas').evaluate(canvas => canvas.toDataURL())).toBe(picture)
+
+  await pointAt(page, 340, 300)
+  await expect(preview.locator('text')).toHaveText('28 steps')
+  await pointAt(page, 330, 310)
+  await expect(preview).toHaveCount(0)
+  await pointAt(page, 320, 320)
+  await expect(preview.locator('text')).toHaveText('0 steps')
+  await page.getByRole('heading', { name: 'Your canvas' }).hover()
+  await expect(preview).toHaveCount(0)
+
+  await pointAt(page, 380, 240)
+  await ruler.focus()
+  await page.keyboard.press('Space')
+  await expect(preview).toHaveCount(0)
+  await page.keyboard.press('Space')
+  await expect(preview).toHaveCount(0)
+  await pointAt(page, 400, 240)
+  await expect(preview).toBeVisible()
+  await grid.focus()
+  await page.keyboard.press('Space')
+  await expect(preview).toHaveCount(0)
+  await pointAt(page, 380, 240)
+  await expect(preview).toHaveCount(0)
+  await expect(page.locator('.edge-distances')).toBeVisible()
+})
+
+test('updates the distance from the current turtle position without moving the pointer', async ({ page }) => {
+  await page.getByLabel('Drawing speed').selectOption('3')
+  const editor = page.getByRole('textbox', { name: 'Logo code editor' })
+  await editor.fill('pu setxy 60 80 ht')
+  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
+  await editor.focus()
+  await pointAt(page, 440, 160)
+  const preview = page.locator('.dot-distance')
+  await expect(preview.locator('text')).toHaveText('200 steps')
+  await page.keyboard.press('ControlOrMeta+Enter')
+  await expect(page.getByTestId('turtle-x')).toHaveText('60')
+  await expect(page.getByTestId('turtle-y')).toHaveText('80')
+  await expect(preview.locator('text')).toHaveText('100 steps')
+  await expect(preview.locator('line')).toHaveAttribute('x1', '380')
+  await expect(preview.locator('line')).toHaveAttribute('y1', '240')
+  await pointAt(page, 380, 240)
+  await expect(preview.locator('text')).toHaveText('0 steps')
+
+  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await pointAt(page, 380, 240)
+  await expect(preview.locator('text')).toHaveText('100 steps')
+})
+
+test('measures dots on expanded and mobile canvases with Greek labels kept inside the boundary', async ({ page }) => {
+  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
+  await page.getByRole('button', { name: 'Expand canvas' }).click()
+  await pointAt(page, 380, 240)
+  const preview = page.locator('.dot-distance')
+  await expect(preview.locator('text')).toHaveText('100 steps')
+  await page.keyboard.press('Escape')
+  await page.getByLabel('Language', { exact: true }).selectOption('el')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Καμβάς', exact: true }).click()
+  await pointAt(page, 380, 240)
+  await expect(preview).toHaveAccessibleName('Απόσταση από την επιλεγμένη τελεία: 100 βήματα.')
+  await expect(preview.locator('text')).toHaveText('100 βήματα')
+
+  for (const [x, y] of [[1, 1], [639, 1], [639, 639], [1, 639]]) {
+    await pointAt(page, x, y)
+    await expect(preview.locator('text')).toHaveText('453 βήματα')
+    const stage = (await page.getByTestId('stage').boundingBox())!
+    const label = (await preview.locator('rect').boundingBox())!
+    expect(label.x).toBeGreaterThan(stage.x)
+    expect(label.y).toBeGreaterThan(stage.y)
+    expect(label.x + label.width).toBeLessThan(stage.x + stage.width)
+    expect(label.y + label.height).toBeLessThan(stage.y + stage.height)
+  }
+})

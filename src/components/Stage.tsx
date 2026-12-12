@@ -1,5 +1,6 @@
 import { useLanguage } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent } from 'react'
 import { Download, Grid2X2, Maximize2, Minimize2, RotateCcw, Ruler } from 'lucide-react'
 import { STAGE_SIZE } from '../logo/protocol'
 import type { Scene } from '../logo/protocol'
@@ -7,6 +8,7 @@ import { downloadBlob, GRID_SPACING, renderScene, safeFilename } from '../logo/r
 import type { RunStatus } from '../hooks/useRunner'
 import { Turtle } from './Turtle'
 import { EdgeDistances } from './EdgeDistances'
+import { DotDistance } from './DotDistance'
 
 interface Props {
   scene: Scene
@@ -24,6 +26,7 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
   const [grid, setGrid] = useState(true)
   const [measure, setMeasure] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [selectedDot, setSelectedDot] = useState<{ x: number, y: number } | null>(null)
   useEffect(() => {
     if (canvas.current && !renderScene(canvas.current, scene, grid)) onMessage(t("Your browser could not create a drawing canvas."))
   }, [scene, grid, onMessage, t])
@@ -49,22 +52,38 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
     }, 'image/png')
   }
   const { turtle } = scene
+  const pointToDot = (event: PointerEvent<HTMLDivElement>) => {
+    if (!measure || !grid) return
+    const bounds = event.currentTarget.getBoundingClientRect()
+    const x = (event.clientX - bounds.left) / bounds.width * STAGE_SIZE
+    const y = (event.clientY - bounds.top) / bounds.height * STAGE_SIZE
+    const dotX = Math.round(x / GRID_SPACING) * GRID_SPACING
+    const dotY = Math.round(y / GRID_SPACING) * GRID_SPACING
+    const radius = Math.min(GRID_SPACING / 2 - 1, 8 * STAGE_SIZE / bounds.width)
+    const nearDot = dotX >= 0 && dotX <= STAGE_SIZE && dotY >= 0 && dotY <= STAGE_SIZE
+      && Math.hypot(x - dotX, y - dotY) <= radius
+    setSelectedDot(previous => nearDot
+      ? previous?.x === dotX && previous.y === dotY ? previous : { x: dotX, y: dotY }
+      : null)
+  }
   return (
     <section className={`panel stage-panel ${expanded ? 'stage-expanded' : ''}`} aria-labelledby="stage-title">
       <header className="panel-header">
         <div className="panel-heading"><span className="panel-step">02</span><h2 id="stage-title">{t("Your canvas")}</h2></div>
         <div className="icon-actions">
-          <button className={`icon-button ${grid ? 'is-active' : ''}`} onClick={() => setGrid(!grid)} aria-label={t("Toggle canvas grid")} aria-pressed={grid} title={t("Show or hide grid")}><Grid2X2 size={17} /></button>
-          <button className={`icon-button ${measure ? 'is-active' : ''}`} onClick={() => setMeasure(!measure)} aria-label={t("Toggle edge distances")} aria-pressed={measure} title={t("Show or hide distances to canvas edges and corners")}><Ruler size={17} /></button>
+          <button className={`icon-button ${grid ? 'is-active' : ''}`} onClick={() => { setGrid(!grid); setSelectedDot(null) }} aria-label={t("Toggle canvas grid")} aria-pressed={grid} title={t("Show or hide grid")}><Grid2X2 size={17} /></button>
+          <button className={`icon-button ${measure ? 'is-active' : ''}`} onClick={() => { setMeasure(!measure); setSelectedDot(null) }} aria-label={t("Toggle edge distances")} aria-pressed={measure} title={t("Show or hide distances to canvas edges and corners")}><Ruler size={17} /></button>
           <button className="icon-button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? t("Shrink canvas") : t("Expand canvas")} aria-expanded={expanded} title={expanded ? t("Shrink canvas") : t("Expand canvas")}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
         </div>
       </header>
       <div className="stage-surface">
         <div className="canvas-label"><span className={status === 'running' ? 'live-dot drawing' : 'live-dot'} />{status === 'running' ? t("Turtle at work") : status === 'done' ? t("Look what you made!") : t("A little space for big ideas")}</div>
-        <div className="canvas-viewport"><div className="canvas-square" data-testid="stage" data-segments={scene.segments.length}>
+        <div className="canvas-viewport"><div className="canvas-square" data-testid="stage" data-segments={scene.segments.length}
+          onPointerMove={pointToDot} onPointerDown={pointToDot} onPointerLeave={() => setSelectedDot(null)} onPointerCancel={() => setSelectedDot(null)}>
           <canvas ref={canvas} width={STAGE_SIZE * 2} height={STAGE_SIZE * 2} role="img" aria-label={t('Turtle drawing with {count} line segments. Turtle at x {x}, y {y}, heading {heading} degrees.', { count: scene.segments.length, x: Math.round(turtle.x), y: Math.round(turtle.y), heading: Math.round(turtle.heading) })}>{t("Your turtle drawing appears here.")}</canvas>
           {measure && <EdgeDistances turtle={turtle} />}
           {turtle.visible && <div className="stage-turtle" style={{ left: `${50 + turtle.x / STAGE_SIZE * 100}%`, top: `${50 - turtle.y / STAGE_SIZE * 100}%`, transform: `translate(-50%, -50%) rotate(${turtle.heading}deg)` }}><Turtle /></div>}
+          {measure && grid && selectedDot && <DotDistance turtle={turtle} dot={selectedDot} />}
           {!measure && scene.segments.length === 0 && status === 'ready' && <div className="canvas-invitation"><span>{t("Your next adventure starts here.")}</span><span>{t("Press")} <strong>{t("Run code")}</strong> {t("to wake up your turtle.")}</span></div>}
           {!measure && <><span className="axis-label north">+ y</span><span className="axis-label east">+ x</span></>}
         </div></div>
