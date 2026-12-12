@@ -259,7 +259,7 @@ test('searches aliases and descriptions and inserts examples without replacing c
   await page.getByLabel('Command category').selectOption('Numbers')
   await expect(page.getByText('No turtle words found')).toBeVisible()
   await page.getByRole('button', { name: 'Show all commands' }).click()
-  await expect(page.locator('.command-card')).toHaveCount(29)
+  await expect(page.locator('.command-card')).toHaveCount(32)
 })
 
 test('reports errors gently and allows a corrected program to run', async ({ page }) => {

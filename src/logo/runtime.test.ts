@@ -93,6 +93,41 @@ describe('Logo beginner dialect', () => {
     await expect(setup().run(`print ${source}`)).rejects.toBeDefined()
   })
 
+  it.each([
+    ['', 0, 0],
+    ['setxy 80 60', 80, 60],
+    ['setxy -80 -60', -80, -60],
+    ['setxy 10.5 -20.25', 10.5, -20.25],
+    ['fd 400', 0, -240],
+    ['fd 100 home', 0, 0],
+    ['fd 100 cs', 0, 0],
+    ['fd 30 clean', 0, 30],
+  ])('reports the current position after "%s" without changing the turtle', async (source, x, y) => {
+    const runtime = setup()
+    await runtime.run(source)
+    const before = { ...runtime.turtle.state }
+    const frameCount = runtime.frames.length
+    await runtime.run('print POS print XCOR print YCOR')
+    expect(runtime.output.join('')).toBe(`${x} ${y}\n${x}\n${y}\n`)
+    expect(runtime.turtle.state).toEqual(before)
+    expect(runtime.frames).toHaveLength(frameCount)
+  })
+
+  it('saves a position snapshot and uses coordinate queries as values', async () => {
+    const runtime = setup()
+    await runtime.run('setxy 80 -60 make "saved pos make "saved_x xcor make "saved_y ycor fd 10 print :saved print :saved_x print :saved_y setxy :saved_x :saved_y print pos')
+    expect(runtime.output.join('')).toBe('80 -60\n80\n-60\n80 -60\n')
+    expect(runtime.turtle.state).toMatchObject({ x: 80, y: -60 })
+  })
+
+  it('reads the current position from imported library functions', async () => {
+    const runtime = setup()
+    await runtime.run('setxy 5 -10 report_position', [{
+      name: 'position.logo', code: 'to report_position\nprint pos\nprint xcor\nprint ycor\nend',
+    }])
+    expect(runtime.output.join('')).toBe('5 -10\n5\n-10\n')
+  })
+
   it('defines procedures with inputs without dynamic JavaScript evaluation', async () => {
     const runtime = setup()
     await runtime.run('to square :size repeat 4 [fd :size rt 90] end square 30')

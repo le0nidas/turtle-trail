@@ -31,7 +31,7 @@ No installation is needed to [play online](https://www.turtle-trail.tech/).
 
 - **Write, run, explore.** A CodeMirror editor with syntax highlighting, autocomplete, undo, and friendly error messages.
 - **Watch your ideas take shape.** An animated canvas with adjustable drawing speed, a grid, turtle coordinates, and an expanded view. Toggle the ruler to see the turtle’s distance to each canvas edge and all four corners in Logo steps; these guides stay out of saved pictures.
-- **Find your next turtle word.** Search 29 documented commands across movement, drawing, loops, numbers, and variables, including `for` for counting loops and `sin` and `cos` for angles in degrees. Insert examples straight into your code.
+- **Find your next turtle word.** Search 32 documented commands across movement, drawing, loops, numbers, and variables, including `pos`, `xcor`, and `ycor` for the turtle’s current position, `for` for counting loops, and `sin` and `cos` for angles in degrees. Insert examples straight into your code.
 - **Borrow a little inspiration.** Six starter projects: a square, triangle, star, spiral, flower, and a reusable shape recipe.
 - **Keep what you create.** Your current project saves in this browser. Download and reopen `.logo` files, or save your drawing as a PNG.
 - **Make yourself at home.** English and Greek interfaces, with a responsive layout for smaller screens. Logo command names stay in English.
@@ -60,6 +60,8 @@ Try changing `12` to `6` and the final `30` to `60`. Or choose a new pen color. 
 > **A little Logo tip:** `forward` moves the turtle, `right` turns it in degrees, and `repeat` runs the instructions inside square brackets. Start comments with `;` and color names with `"`.
 
 To grow a pattern with a named counter, try `for [size 10 100 10] [forward :size right 90]`. This counts from 10 through 100 in steps of 10. Leave out the step to count up or down by 1, for example `for [size 5 1] [print :size]`.
+
+To read the turtle’s current position, use `pos` for the list `[x y]`, or `xcor` and `ycor` for the individual coordinates. For example, `setxy 80 60 print pos` prints `80 60`. Save coordinates with `make "saved_x xcor` and `make "saved_y ycor`, then return with `setxy :saved_x :saved_y`. These queries do not move the turtle.
 
 ## Reuse functions from another file
 Click the filename above the editor to rename your program; the `.logo` extension stays fixed. The icon beside it shows browser-save status. **Save code** is beside the cursor position, and **New** and **Open** are below the editor. Replacing an existing program asks for confirmation without downloading it automatically.
