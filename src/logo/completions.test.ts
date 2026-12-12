@@ -37,6 +37,29 @@ describe('Logo autocomplete', () => {
     ])
   })
 
+  it('hides private library helpers but keeps a single underscore and public functions available', () => {
+    const libraries = [{
+      name: 'helpers.logo',
+      code: 'to _helper ; Private\nend\nto __ ; Private too\nend\nto _ ; Public underscore\nend\nto my_func ; Public\nend',
+    }]
+    for (const [source, explicit] of [['', true], ['_', false], ['_h', true]] as const) {
+      const options = complete(source, explicit, 'en', undefined, libraries)?.options
+      expect(options?.some(option => ['_helper', '__'].includes(option.label))).toBe(false)
+      expect(options).toContainEqual({
+        label: '_', type: 'function custom', detail: 'Public underscore', info: 'Public underscore',
+      })
+      expect(options).toContainEqual(expect.objectContaining({ label: 'my_func', detail: 'Public' }))
+    }
+  })
+
+  it('still suggests underscore-prefixed definitions from the current editor', () => {
+    const libraries = [{ name: 'helpers.logo', code: 'to _helper ; Library helper\nend' }]
+    const options = complete('to _helper ; Local helper\nend\n_h', false, 'en', undefined, libraries)?.options
+    expect(options?.filter(option => option.label === '_helper')).toEqual([{
+      label: '_helper', type: 'function custom', detail: 'Local helper', info: 'Local helper',
+    }])
+  })
+
   it('handles indented, case-insensitive headers, inputs, and functions without comments', () => {
     const result = complete('  TO My_Shape :size :angle ;  Draw a shape; keep turning  \r\nend\r\nto plain\nend\nmy_')
     expect(result?.options).toContainEqual({

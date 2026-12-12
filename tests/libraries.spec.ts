@@ -49,6 +49,26 @@ test('imports a separate library without replacing code or drawing and autocompl
   await expect(page.getByTestId('turtle-y')).toHaveText('25')
 })
 
+test('hides private library helpers while keeping the single underscore public and helpers callable', async ({ page }) => {
+  await importFiles(page, [file('helpers.logo',
+    'to _helper ; Private helper\nfd 17\nend\nto _ ; Public underscore\n_helper\nend',
+  )])
+  await expect(page.locator('.library-list li')).toHaveCount(1)
+  await editor(page).fill('_')
+  await editor(page).press('Control+Space')
+  await expect(suggestion(page, '_')).toBeVisible()
+  await expect(suggestion(page, '_helper')).toHaveCount(0)
+  await expect(page.locator('.cm-completionDetail')).toHaveText('Public underscore')
+  await suggestion(page, '_').click()
+  await run(page)
+  await expect(page.getByTestId('turtle-y')).toHaveText('17')
+
+  await editor(page).fill('to _helper ; Local helper\nend\n_he')
+  await editor(page).press('Control+Space')
+  await expect(suggestion(page, '_helper')).toBeVisible()
+  await expect(page.locator('.cm-completionDetail')).toHaveText('Local helper')
+})
+
 test('reimports and removes libraries without stale functions or descriptions', async ({ page }) => {
   await editor(page).fill('my_func')
   await importFiles(page, [file('steps.logo', 'to my_func ; Original\nfd 10\nend\nto old_func\nend')])
