@@ -1,5 +1,7 @@
 export const greek: Record<string, string> = {
   'File name': 'Όνομα αρχείου',
+  'Expand editor': 'Μεγέθυνση επεξεργαστή',
+  'Shrink editor': 'Σμίκρυνση επεξεργαστή',
   'Rename file': 'Μετονομασία αρχείου',
   'Only the file name can be changed. The .logo extension stays the same.': 'Μπορείς να αλλάξεις μόνο το όνομα του αρχείου. Η επέκταση .logo παραμένει ίδια.',
   'Open': 'Άνοιγμα',

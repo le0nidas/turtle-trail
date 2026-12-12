@@ -1,5 +1,5 @@
 import { useLanguage } from '../i18n'
-import { useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Ref } from 'react'
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter } from '@codemirror/view'
@@ -7,7 +7,7 @@ import { bracketMatching, HighlightStyle, indentOnInput, StreamLanguage, syntaxH
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, redo, undo } from '@codemirror/commands'
 import { tags } from '@lezer/highlight'
-import { ArrowDownToLine, ArrowRight, Check, CircleAlert, CornerDownLeft, FilePlus2, FolderOpen, LoaderCircle, Play, Redo2, ShieldCheck, Square, Undo2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, Check, CircleAlert, CornerDownLeft, FilePlus2, FolderOpen, LoaderCircle, Maximize2, Minimize2, Play, Redo2, ShieldCheck, Square, Undo2 } from 'lucide-react'
 import { supportedNames } from '../logo/catalog'
 import { completeLogo } from '../logo/completions'
 import { MAX_SOURCE_LENGTH } from '../logo/protocol'
@@ -77,13 +77,29 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
   const nameControl = useRef<HTMLButtonElement>(null)
   const nameInput = useRef<HTMLInputElement>(null)
   const [editingName, setEditingName] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const wasEditingName = useRef(false)
   const escapeNextTab = useRef(false)
   const initial = useRef(value)
   const [localeConfig] = useState(() => new Compartment())
-  const callbacks = useRef({ onChange, onRun })
+  const runCode = useCallback(() => {
+    if (!value.trim()) return
+    setExpanded(false)
+    onRun()
+  }, [onRun, value])
+  const callbacks = useRef({ onChange, onRun: runCode })
   const [cursor, setCursor] = useState({ line: 1, column: 1 })
+  useEffect(() => {
+    if (!expanded) return
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) {
+        setExpanded(false)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [expanded])
   useEffect(() => {
     if (editingName) {
       nameInput.current?.focus()
@@ -93,7 +109,7 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
     }
     wasEditingName.current = editingName
   }, [editingName])
-  useEffect(() => { callbacks.current = { onChange, onRun } }, [onChange, onRun])
+  useEffect(() => { callbacks.current = { onChange, onRun: runCode } }, [onChange, runCode])
   useEffect(() => {
     if (!host.current) return
     const view = new EditorView({
@@ -180,10 +196,17 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
   }
 
   return (
-    <section className="panel editor-panel" aria-labelledby="editor-title">
+    <section className={`panel editor-panel ${expanded ? 'editor-expanded' : ''}`} aria-labelledby="editor-title">
       <header className="panel-header">
         <div className="panel-heading"><span className="panel-step">01</span><h2 id="editor-title">{t("Your code")}</h2></div>
-        <span className="language-tag">LOGO</span>
+        <div className="icon-actions">
+          <span className="language-tag">LOGO</span>
+          <button className="icon-button" onClick={() => setExpanded(!expanded)}
+            aria-label={expanded ? t("Shrink editor") : t("Expand editor")} aria-expanded={expanded}
+            title={expanded ? t("Shrink editor") : t("Expand editor")}>
+            {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+          </button>
+        </div>
       </header>
       <div className="editor-file-bar">
         <div className="editor-file-name">
@@ -234,7 +257,7 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
         {output && <pre aria-label={t("Program output")}>{output}</pre>}
         {!issue && !output && <p>{status === 'ready' ? t("Your turtle is listening. Tell it what to draw!") : status === 'done' ? t("Change a number, add a turn, make it yours.") : status === 'running' ? t("You can stop at any time.") : t("Your code and drawing are still here.")}</p>}
       </div>
-      <div className="editor-run-bar"><button ref={runControl} className="run-button" onClick={onRun} disabled={status === 'running' || !value.trim()}><Play size={16} fill="currentColor" />{t("Run code")}<CornerDownLeft size={14} /></button><button ref={stopControl} className="stop-button" onClick={onStop} disabled={status !== 'running'}><Square size={12} fill="currentColor" />{t("Stop")}</button></div>
+      <div className="editor-run-bar"><button ref={runControl} className="run-button" onClick={runCode} disabled={status === 'running' || !value.trim()}><Play size={16} fill="currentColor" />{t("Run code")}<CornerDownLeft size={14} /></button><button ref={stopControl} className="stop-button" onClick={onStop} disabled={status !== 'running'}><Square size={12} fill="currentColor" />{t("Stop")}</button></div>
       <div className="keyboard-hint" id="editor-keyboard-help"><kbd>⌘ / Ctrl</kbd> + <kbd>Enter</kbd> {t("to run")}<span className="sr-only">{t("· Esc, then Tab to leave editor")}</span></div>
       <div className="editor-file-actions">
         <button className="text-button" onClick={event => { event.currentTarget.focus(); onNew() }}><FilePlus2 size={14} />{t("New")}</button>
