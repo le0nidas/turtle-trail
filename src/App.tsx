@@ -1,12 +1,13 @@
 import { useLanguage } from './i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { ArrowRight, BookOpen, Check, CircleHelp, Heart, LockKeyhole, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, CircleHelp, Heart, LibraryBig, LockKeyhole, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
 import { CommandGuide } from './components/CommandGuide'
 import { Dialog } from './components/Dialog'
 import { Editor } from './components/Editor'
 import type { EditorHandle } from './components/Editor'
 import { ProjectPreview } from './components/ProjectPreview'
+import { LibraryPicker } from './components/LibraryPicker'
 import { Stage } from './components/Stage'
 import { Turtle } from './components/Turtle'
 import { useRunner } from './hooks/useRunner'
@@ -17,7 +18,7 @@ import { loadWorkspace, saveWorkspace } from './storage'
 import { isLogoLibrary, programSource, withLibraries } from './logo/libraries'
 import type { LogoLibrary } from './logo/libraries'
 
-type DialogName = 'examples' | 'help' | 'privacy' | 'replace' | null
+type DialogName = 'examples' | 'libraries' | 'help' | 'privacy' | 'replace' | null
 type SaveState = 'saving' | 'saved' | 'unavailable'
 interface Project { title: string; code: string }
 
@@ -75,6 +76,20 @@ export default function App() {
     setDialog(name)
   }
 
+  const attachLibraries = (imported: readonly LogoLibrary[]): string | null => {
+    if (!imported.every(isLogoLibrary)) {
+      return t("Choose a plain-text Logo file with fewer than 40,000 characters.")
+    }
+    const next = withLibraries(workspace.current.libraries, imported)
+    if (programSource(workspace.current.code, next).length > MAX_SOURCE_LENGTH) {
+      return t("Your code and libraries together must stay under 40,000 characters.")
+    }
+    libraryImportVersion.current++
+    setLibraries(next)
+    setSaveState('saving')
+    return null
+  }
+
   const importLibraries = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? [])
     event.target.value = ''
@@ -87,18 +102,8 @@ export default function App() {
     try {
       const imported = await Promise.all(files.map(async file => ({ name: file.name, code: await file.text() })))
       if (version !== libraryImportVersion.current) return
-      if (!imported.every(isLogoLibrary)) {
-        setMessage(t("Choose a plain-text Logo file with fewer than 40,000 characters."))
-        return
-      }
-      const next = withLibraries(workspace.current.libraries, imported)
-      if (programSource(workspace.current.code, next).length > MAX_SOURCE_LENGTH) {
-        setMessage(t("Your code and libraries together must stay under 40,000 characters."))
-        return
-      }
-      setLibraries(next)
-      setSaveState('saving')
-      setMessage(t("Libraries imported. Their functions are ready to use."))
+      const error = attachLibraries(imported)
+      setMessage(error ?? t("Libraries imported. Their functions are ready to use."))
     } catch {
       if (version !== libraryImportVersion.current) return
       setMessage(t("That file could not be opened. Your current code is safe. Try another text file."))
@@ -171,6 +176,7 @@ export default function App() {
         <nav className="main-nav" aria-label={t("Main navigation")}>
           <button className="nav-active" aria-current="page" onClick={() => document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth' })}><span className="nav-dot" />{t("Playground")}</button>
           <button onClick={event => openDialog('examples', event.currentTarget)}><BookOpen size={16} />{t("Idea book")}</button>
+          <button onClick={event => openDialog('libraries', event.currentTarget)}><LibraryBig size={16} />{t("Libraries")}</button>
         </nav>
         <div className="header-actions">
           <label className="language-picker"><span className="sr-only">{t('Language')}</span><select aria-label={t('Language')} value={locale} onChange={event => setLocale(event.target.value === 'el' ? 'el' : 'en')}><option value="en" lang="en">English</option><option value="el" lang="el">Ελληνικά</option></select></label>
@@ -215,6 +221,7 @@ export default function App() {
       </main>
       <footer className="site-footer"><span className="footer-brand"><Turtle />{t("Made for curious minds.")}</span><span>{t("Built with Logo. Powered by imagination.")}</span><button onClick={event => openDialog('privacy', event.currentTarget)}>{t("A safe little space")} <Heart size={13} /></button></footer>
       {message && <div className="toast" role="status"><Check size={17} /><span>{message}</span><button onClick={() => setMessage('')} aria-label={t("Dismiss message")}><X size={16} /></button></div>}
+      {dialog === 'libraries' && <LibraryPicker libraries={libraries} onImport={library => attachLibraries([library])} onClose={() => setDialog(null)} />}
 
       {dialog === 'examples' && <Dialog title={t("Your next little adventure")} onClose={() => setDialog(null)} wide><p className="dialog-intro">{t("A starting point, not a finish line. Open a recipe, press Run code, and make it your own.")}</p><div className="example-grid">{examples.map(example => <button key={example.id} className={`example-option preview-${example.color}`} onClick={() => requestProject({ title: t(example.name), code: example.code })}><div className="example-art"><ProjectPreview id={example.id} /></div><div><span className="example-level">{t(example.level)}</span><h3>{t(example.name)}</h3><p>{t(example.description)}</p><span className="example-link">{t("Try this idea")} <ArrowRight size={14} /></span></div></button>)}</div></Dialog>}
       {dialog === 'help' && <Dialog title={t("Say hello to your turtle")} onClose={() => setDialog(null)}><div className="help-intro"><span><Turtle /></span><p>{t("Your turtle has a pen and a very good imagination. It just needs a little direction from you.")}</p></div><ol className="help-steps"><li><span>1</span><div><h3>{t("Give it a little instruction")}</h3><p>{t("Type")} <code>forward 100</code> {t("to move 100 steps. Add")} <code>right 90</code> {t("for a quarter turn. Each instruction can go on a new line.")}</p></div></li><li><span>2</span><div><h3>{t("Watch your idea come to life")}</h3><p>{t("Press")} <strong>{t("Run code")}</strong> {t("or ⌘/Ctrl + Enter. Every run starts fresh. Slow it down to watch, or press Stop any time. The turtle wraps around when it reaches an edge.")}</p></div></li><li><span>3</span><div><h3>{t("Explore. Change. Repeat.")}</h3><p>{t("Find a word in")} <strong>{t("Turtle talk")}</strong>{t(", insert an example, or try the idea book. Use")} <code>{t("; a note")}</code> {t("for comments. Numbers and turns are yours to play with.")}</p></div></li><li><span>4</span><div><h3>{t("Keep what you create")}</h3><p>{t("Your code saves in this browser. Use")} <strong>{t("Save code")}</strong> {t("for a file you can open on another computer, or")} <strong>{t("Save picture")}</strong> {t("for your artwork.")}</p></div></li></ol><div className="help-bottom"><Sparkles size={18} /><p>{t("There’s no wrong way to be curious.")}</p></div><button className="primary-button" onClick={() => { setDialog(null); editor.current?.focus() }}>{t("Let’s make something")} <ArrowRight size={16} /></button></Dialog>}

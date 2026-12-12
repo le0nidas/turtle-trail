@@ -77,6 +77,18 @@ main { max-width: 1600px; margin: 0 auto; padding: 0 3.6%; }
 .library-list li { display: flex; align-items: center; min-width: 0; max-width: 100%; border: 1px solid #d7dfd0; border-radius: 5px; padding-left: 8px; background: #f4f6ee; }
 .library-list li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #38513f; }
 .library-list .icon-button { min-width: 32px; color: #52664f; }
+.library-catalog { display: grid; gap: 16px; margin-top: 20px; }
+.library-catalog-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.library-catalog-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #385f40; }
+.library-catalog-title h3 { font-size: 16px; font-weight: 600; }
+.library-catalog-title > code { margin-left: auto; font-size: 11px; }
+.library-catalog-card p { margin-top: 12px; color: #52664f; font-size: 12px; line-height: 1.7; }
+.library-functions { display: grid; gap: 6px; list-style: none; padding: 0; margin: 10px 0 16px; }
+.library-functions li { padding: 6px 8px; background: #f4f6ee; border-radius: 4px; font-size: 11px; color: #38513f; overflow-wrap: anywhere; }
+.library-catalog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.library-catalog-actions > span { font-size: 11px; color: #385f40; }
+.library-catalog-actions .primary-button:disabled { opacity: 1; color: #385f40; background: #eef2e7; }
+.library-import-error { margin-top: 16px; padding: 10px; background: #fff2e8; color: #875133; border-radius: 5px; font-size: 12px; line-height: 1.7; }
 .text-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; font-weight: 500; min-height: 36px; padding: 6px; color: #687669; border-radius: 5px; }
 .text-button:hover { color: var(--green-dark); background: #e9eee3; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 34px; border-radius: 5px; color: #7e877c; flex-shrink: 0; }
@@ -279,7 +291,7 @@ kbd { font-family: inherit; font-size: inherit; }
   .keyboard-hint { font-size: 7px; }
 }
 @media (max-width: 960px) {
-  .site-header { height: 74px; padding: 0 26px; }
+  .site-header { height: auto; min-height: 74px; padding: 10px 26px; flex-wrap: wrap; gap: 8px 12px; }
   .hero { min-height: 212px; }
   .hero h1 { font-size: 38px; }
   .hero-art { max-width: 310px; }

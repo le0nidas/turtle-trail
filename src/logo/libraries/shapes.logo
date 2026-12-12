@@ -1,0 +1,71 @@
+to _move :steps
+  pu
+  fd :steps
+  pd
+end
+
+to rectangle :width :length ; width length
+  repeat 2 [
+    fd :width
+    rt 90
+    fd :length  
+    rt 90
+  ]
+end
+
+to square :side ; side
+  rectangle :side :side
+end
+
+to equilateral_triangle :side ;side
+  rt 30
+  repeat 3 [
+    fd :side
+    rt 120
+  ]
+  setheading 0
+end
+
+to isosceles_triangle :side :angle ; side angle
+  make "third_angle difference 180 (product :angle 2)
+  make "third_side product 2 (product :side (cos :angle))
+  rt difference 90 :angle
+  fd :side
+  rt difference 180 :third_angle
+  fd :side
+  rt difference 180 :angle
+  fd :third_side
+  setheading 0
+end
+
+to isosceles_trapezoid :side :angle :base ; side angle base
+  make "little_base difference :base (product 2 (product :side (cos :angle)))
+  rt 90
+  fd :base
+  lt difference 180 :angle
+  fd :side
+  lt :angle
+  fd :little_base
+  lt :angle
+  fd :side
+  setheading 0
+end
+
+to circle :radius ; radius
+  make "angle 0
+  make "center_x xcor
+  make "center_y ycor
+  pu
+  setxy (sum :center_x :radius) :center_y
+  pd
+  repeat 360 [
+    make "angle :angle + 1
+    make "x sum :center_x (product :radius (cos :angle))
+    make "y sum :center_y (product :radius (sin :angle))
+    setxy :x :y
+  ]
+  pu
+  setxy :center_x :center_y
+  pd
+  setheading 0
+end

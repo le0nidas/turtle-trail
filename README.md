@@ -66,7 +66,9 @@ To read the turtle’s current position, use `pos` for the list `[x y]`, or `xco
 ## Reuse functions from another file
 Click the filename above the editor to rename your program; the `.logo` extension stays fixed. The icon beside it shows browser-save status. **Save code** is beside the cursor position, and **New** and **Open** are below the editor. Replacing an existing program asks for confirmation without downloading it automatically.
 
-Choose **Import library** to attach one or more `.logo` files without replacing your current code. Libraries must contain only `to … end` function definitions and comments—not commands that run outside a function. Nothing runs on import; press **Run code** to call the imported functions from your editor.
+Choose **Libraries** in the header to browse ready-to-use libraries and import them with one click. Start with **Shapes** (`shapes.logo`), which provides `rectangle`, `square`, `equilateral_triangle`, `isosceles_triangle`, `isosceles_trapezoid`, and `circle`. The dialog shows example calls; importing does not replace or run your code.
+
+You can also choose **Import library** to attach your own `.logo` files without replacing your current code. Libraries must contain only `to … end` function definitions and comments—not commands that run outside a function. Nothing runs on import; press **Run code** to call the imported functions from your editor.
 
 Imported functions appear in autocomplete, with a comment beside the definition’s name used as its description. Libraries load in the order shown: later libraries override earlier names, and definitions in your main program can override library functions. Built-in commands cannot be replaced.
 
