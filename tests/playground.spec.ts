@@ -360,6 +360,27 @@ test('downloads a valid PNG without the grid, turtle, or distance guides', async
   expect(hasOnlyWhitePixels).toBe(true)
 })
 
+test('keeps all examples in the header menu without the inspiration gallery', async ({ page }) => {
+  for (const [locale, name] of [['en', 'Idea book'], ['el', 'Βιβλίο ιδεών']]) {
+    await page.locator('.language-picker select').selectOption(locale)
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(page.locator('.inspiration, .project-gallery, .encouragement')).toHaveCount(0)
+      await expect(page.getByText(/A little nudge:|Μια μικρή ιδέα:/)).toHaveCount(0)
+      await expect(page.locator('.playground-footnote')).toHaveText(locale === 'en'
+        ? 'Just you, your turtle, and your ideas.' : 'Μόνο εσύ, η χελώνα σου και οι ιδέες σου.')
+      await expect(page.locator('.playground-footnote')).toBeVisible()
+      const menu = page.locator('.site-header').getByRole('button', { name, exact: true })
+      await menu.click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await expect(page.locator('.example-option')).toHaveCount(6)
+      await expect(page.locator('.example-art svg')).toHaveCount(6)
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeFocused()
+    }
+  }
+})
+
 test('asks before replacing custom work and preserves undo history', async ({ page }) => {
   await setCode(page, 'fd 77')
   await page.getByRole('button', { name: 'Idea book', exact: true }).click()

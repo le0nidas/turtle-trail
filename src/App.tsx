@@ -1,7 +1,7 @@
 import { useLanguage } from './i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { ArrowRight, BookOpen, Check, ChevronRight, CircleHelp, Heart, Leaf, Lightbulb, LockKeyhole, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, CircleHelp, Heart, LockKeyhole, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
 import { CommandGuide } from './components/CommandGuide'
 import { Dialog } from './components/Dialog'
 import { Editor } from './components/Editor'
@@ -211,12 +211,7 @@ export default function App() {
           <CommandGuide onInsert={example => { editor.current?.insert(example); setMobilePanel('code'); setMessage(t("Example added at your cursor. Change it, then give it a run!")) }} />
         </div>
 
-        <div className="playground-footnote"><span><Lightbulb size={15} /><strong>{t("A little nudge:")}</strong> {t("Try changing")} <code>120</code> {t("to")} <code>180</code>{t(". What do you think will happen?")}</span><span><LockKeyhole size={12} />{t("Just you, your turtle, and your ideas.")}</span></div>
-        <section className="inspiration" aria-labelledby="inspiration-title">
-          <div className="section-heading"><div><div className="eyebrow">{t("EVERY ADVENTURE STARTS SOMEWHERE")}</div><h2 id="inspiration-title">{t("A little inspiration")}</h2><p>{t("Borrow an idea. Change a number. Make it yours.")}</p></div><button className="text-button browse-button" onClick={event => openDialog('examples', event.currentTarget)}>{t("Open the idea book")} <ArrowRight size={16} /></button></div>
-          <div className="project-gallery">{examples.slice(1, 6).map(example => <button className={`project-card preview-${example.color}`} key={example.id} onClick={() => requestProject({ title: t(example.name), code: example.code })}><div className="project-preview"><ProjectPreview id={example.id} /><span className="project-level">{t(example.level)}</span><span className="project-open"><ArrowRight size={16} /></span></div><div className="project-card-title">{t(example.name)}<ChevronRight size={15} /></div><p>{t(example.description)}</p></button>)}</div>
-        </section>
-        <div className="encouragement"><Leaf size={19} /><span>{t("Every great idea starts with")} <code>forward</code>.</span><span className="encouragement-divider" /><span>{t("Go on. See what happens.")}</span></div>
+        <div className="playground-footnote"><LockKeyhole size={12} />{t("Just you, your turtle, and your ideas.")}</div>
       </main>
       <footer className="site-footer"><span className="footer-brand"><Turtle />{t("Made for curious minds.")}</span><span>{t("Built with Logo. Powered by imagination.")}</span><button onClick={event => openDialog('privacy', event.currentTarget)}>{t("A safe little space")} <Heart size={13} /></button></footer>
       {message && <div className="toast" role="status"><Check size={17} /><span>{message}</span><button onClick={() => setMessage('')} aria-label={t("Dismiss message")}><X size={16} /></button></div>}
