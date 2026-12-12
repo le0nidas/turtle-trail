@@ -7,7 +7,7 @@ import { bracketMatching, HighlightStyle, indentOnInput, StreamLanguage, syntaxH
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, redo, undo } from '@codemirror/commands'
 import { tags } from '@lezer/highlight'
-import { ArrowRight, Check, CircleAlert, CornerDownLeft, Play, Redo2, Square, Undo2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, Check, CircleAlert, CornerDownLeft, FilePlus2, FolderOpen, LoaderCircle, Play, Redo2, ShieldCheck, Square, Undo2 } from 'lucide-react'
 import { supportedNames } from '../logo/catalog'
 import { completeLogo } from '../logo/completions'
 import { MAX_SOURCE_LENGTH } from '../logo/protocol'
@@ -15,6 +15,7 @@ import type { LogoIssue } from '../logo/protocol'
 import type { RunStatus } from '../hooks/useRunner'
 import { programSource } from '../logo/libraries'
 import type { LogoLibrary } from '../logo/libraries'
+import { safeFilename } from '../logo/render'
 
 const language = StreamLanguage.define({
   token(stream) {
@@ -52,6 +53,12 @@ interface Props {
   ref: Ref<EditorHandle>
   value: string
   libraries: LogoLibrary[]
+  title: string
+  saveState: 'saving' | 'saved' | 'unavailable'
+  onTitleChange(title: string): void
+  onNew(): void
+  onOpen(): void
+  onSave(): void
   onChange(value: string): void
   onRun(): void
   onStop(): void
@@ -60,18 +67,32 @@ interface Props {
   output: string
 }
 
-export function Editor({ ref, value, libraries, onChange, onRun, onStop, status, issue, output }: Props) {
+export function Editor({ ref, value, libraries, title, saveState, onTitleChange, onNew, onOpen, onSave, onChange, onRun, onStop, status, issue, output }: Props) {
   const { t } = useLanguage()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const runControl = useRef<HTMLButtonElement>(null)
   const stopControl = useRef<HTMLButtonElement>(null)
   const redoControl = useRef<HTMLButtonElement>(null)
+  const nameControl = useRef<HTMLButtonElement>(null)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const [editingName, setEditingName] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const wasEditingName = useRef(false)
   const escapeNextTab = useRef(false)
   const initial = useRef(value)
   const [localeConfig] = useState(() => new Compartment())
   const callbacks = useRef({ onChange, onRun })
   const [cursor, setCursor] = useState({ line: 1, column: 1 })
+  useEffect(() => {
+    if (editingName) {
+      nameInput.current?.focus()
+      nameInput.current?.select()
+    } else if (wasEditingName.current && document.activeElement === document.body) {
+      nameControl.current?.focus()
+    }
+    wasEditingName.current = editingName
+  }, [editingName])
   useEffect(() => { callbacks.current = { onChange, onRun } }, [onChange, onRun])
   useEffect(() => {
     if (!host.current) return
@@ -150,13 +171,49 @@ export function Editor({ ref, value, libraries, onChange, onRun, onStop, status,
     error: t("Let’s try a little change"),
   }
 
+  const saveLabel = saveState === 'saved' ? t("Saved on this device")
+    : saveState === 'saving' ? t("Saving your ideas…") : t("Download to keep your work")
+  const finishRename = () => {
+    const name = safeFilename(nameDraft.replace(/(?:\.logo)+$/i, ''))
+    if (name !== title) onTitleChange(name)
+    setEditingName(false)
+  }
+
   return (
     <section className="panel editor-panel" aria-labelledby="editor-title">
       <header className="panel-header">
         <div className="panel-heading"><span className="panel-step">01</span><h2 id="editor-title">{t("Your code")}</h2></div>
         <span className="language-tag">LOGO</span>
       </header>
-      <div className="editor-file-bar"><span><i />my-drawing.logo</span><div className="icon-actions"><button className="icon-button" onClick={() => { if (editor.current) undo(editor.current) }} aria-label={t("Undo")} title={t("Undo (⌘/Ctrl Z)")}><Undo2 size={15} /></button><button ref={redoControl} className="icon-button" onClick={() => { if (editor.current) redo(editor.current) }} aria-label={t("Redo")} title={t("Redo")}><Redo2 size={15} /></button></div></div>
+      <div className="editor-file-bar">
+        <div className="editor-file-name">
+          <span className={`save-indicator ${saveState}`} role="status" aria-label={saveLabel} title={saveLabel} aria-live="polite">
+            {saveState === 'saved' ? <Check size={14} aria-hidden="true" />
+              : saveState === 'saving' ? <LoaderCircle size={14} className="saving-spinner" aria-hidden="true" />
+              : <ShieldCheck size={14} aria-hidden="true" />}
+          </span>
+          {editingName ? <span className="file-name-edit">
+            <input ref={nameInput} aria-label={t("File name")} aria-describedby="file-extension-help" value={nameDraft} maxLength={80}
+              style={{ width: `${Math.max(1, nameDraft.length)}ch` }}
+              onChange={event => setNameDraft(event.target.value)} onBlur={finishRename}
+              onKeyDown={event => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  finishRename()
+                } else if (event.key === 'Escape') {
+                  event.preventDefault()
+                  setEditingName(false)
+                }
+              }} />
+            <span className="file-extension">.logo</span>
+          </span> : <button ref={nameControl} className="file-name-button" aria-label={t("Rename file")} title={t("Rename file")}
+            onClick={() => { setNameDraft(safeFilename(title)); setEditingName(true) }}>
+            <span>{safeFilename(title)}</span><span className="file-extension">.logo</span>
+          </button>}
+          <span className="sr-only" id="file-extension-help">{t("Only the file name can be changed. The .logo extension stays the same.")}</span>
+        </div>
+        <div className="icon-actions"><button className="icon-button" onClick={() => { if (editor.current) undo(editor.current) }} aria-label={t("Undo")} title={t("Undo (⌘/Ctrl Z)")}><Undo2 size={15} /></button><button ref={redoControl} className="icon-button" onClick={() => { if (editor.current) redo(editor.current) }} aria-label={t("Redo")} title={t("Redo")}><Redo2 size={15} /></button></div>
+      </div>
       <div className="code-editor" ref={host} onKeyDownCapture={event => {
         if (event.key === 'Escape') {
           escapeNextTab.current = true
@@ -170,7 +227,7 @@ export function Editor({ ref, value, libraries, onChange, onRun, onStop, status,
           target?.focus()
         } else if (event.key !== 'Shift') escapeNextTab.current = false
       }} />
-      <div className="editor-position"><span>{t('Ln {line}, Col {column}', cursor)}</span><span>{t("Make a little magic")} <span aria-hidden="true">✧</span></span></div>
+      <div className="editor-position"><span>{t('Ln {line}, Col {column}', cursor)}</span><button className="editor-save-button" onClick={onSave}><ArrowDownToLine size={13} />{t("Save code")}</button></div>
       <div className={`output-area ${issue ? 'has-error' : ''}`} role={issue ? 'alert' : 'status'} aria-live={status === 'running' ? 'off' : 'polite'}>
         <div className="output-heading">{issue ? <CircleAlert size={15} /> : status === 'done' ? <Check size={15} /> : <ArrowRight size={15} />}<span>{messages[status]}</span></div>
         {issue && <><strong>{t(issue.message)}</strong><p>{t(issue.hint)}</p></>}
@@ -178,7 +235,11 @@ export function Editor({ ref, value, libraries, onChange, onRun, onStop, status,
         {!issue && !output && <p>{status === 'ready' ? t("Your turtle is listening. Tell it what to draw!") : status === 'done' ? t("Change a number, add a turn, make it yours.") : status === 'running' ? t("You can stop at any time.") : t("Your code and drawing are still here.")}</p>}
       </div>
       <div className="editor-run-bar"><button ref={runControl} className="run-button" onClick={onRun} disabled={status === 'running' || !value.trim()}><Play size={16} fill="currentColor" />{t("Run code")}<CornerDownLeft size={14} /></button><button ref={stopControl} className="stop-button" onClick={onStop} disabled={status !== 'running'}><Square size={12} fill="currentColor" />{t("Stop")}</button></div>
-      <div className="keyboard-hint" id="editor-keyboard-help"><kbd>⌘ / Ctrl</kbd> + <kbd>Enter</kbd> {t("to run")} <span>{t("· Esc, then Tab to leave editor")}</span></div>
+      <div className="keyboard-hint" id="editor-keyboard-help"><kbd>⌘ / Ctrl</kbd> + <kbd>Enter</kbd> {t("to run")}<span className="sr-only">{t("· Esc, then Tab to leave editor")}</span></div>
+      <div className="editor-file-actions">
+        <button className="text-button" onClick={event => { event.currentTarget.focus(); onNew() }}><FilePlus2 size={14} />{t("New")}</button>
+        <button className="text-button" onClick={event => { event.currentTarget.focus(); onOpen() }} aria-label={t("Open Logo file")}><FolderOpen size={14} />{t("Open")}</button>
+      </div>
     </section>
   )
 }

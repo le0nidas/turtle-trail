@@ -4,7 +4,9 @@ import AxeBuilder from '@axe-core/playwright'
 test('switches language without losing code, title, drawing, or undo history and remembers the choice', async ({ page }) => {
   await page.goto('/')
   const editor = page.locator('.cm-content')
-  await page.getByLabel('Project name').fill('My own title')
+  await page.getByRole('button', { name: 'Rename file', exact: true }).click()
+  await page.getByLabel('File name', { exact: true }).fill('My own title')
+  await page.getByLabel('File name', { exact: true }).press('Enter')
   await editor.fill('fd 42')
   await page.getByLabel('Drawing speed').selectOption('3')
   await page.getByRole('button', { name: 'Run code', exact: true }).click()
@@ -14,7 +16,7 @@ test('switches language without losing code, title, drawing, or undo history and
   await expect(page.locator('html')).toHaveAttribute('lang', 'el')
   await expect(page).toHaveTitle(/Φτιάξε/)
   await expect(page.getByLabel('Επεξεργαστής κώδικα Logo')).toHaveText('fd 42')
-  await expect(page.getByLabel('Όνομα έργου')).toHaveValue('My own title')
+  await expect(page.getByRole('button', { name: 'Μετονομασία αρχείου', exact: true })).toHaveText('My own title.logo')
   await expect(page.getByTestId('turtle-y')).toHaveText('42')
   await expect(page.getByRole('button', { name: 'Εκτέλεση κώδικα', exact: true })).toBeEnabled()
   await page.getByRole('button', { name: 'Αναίρεση', exact: true }).click()
@@ -24,7 +26,7 @@ test('switches language without losing code, title, drawing, or undo history and
 
   await page.reload()
   await expect(page.getByLabel('Γλώσσα', { exact: true })).toHaveValue('el')
-  await expect(page.getByLabel('Όνομα έργου')).toHaveValue('My own title')
+  await expect(page.getByRole('button', { name: 'Μετονομασία αρχείου', exact: true })).toHaveText('My own title.logo')
   await expect(editor).toHaveText('fd 42')
   await page.getByLabel('Γλώσσα', { exact: true }).selectOption('en')
   await expect(page.getByRole('button', { name: 'Run code', exact: true })).toBeVisible()

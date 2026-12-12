@@ -1,4 +1,10 @@
 export const greek: Record<string, string> = {
+  'File name': 'Όνομα αρχείου',
+  'Rename file': 'Μετονομασία αρχείου',
+  'Only the file name can be changed. The .logo extension stays the same.': 'Μπορείς να αλλάξεις μόνο το όνομα του αρχείου. Η επέκταση .logo παραμένει ίδια.',
+  'Open': 'Άνοιγμα',
+  'Continue': 'Συνέχεια',
+  'Your current work will be lost if you continue. The code in your editor will be replaced and any attached libraries will be removed.': 'Η τρέχουσα εργασία σου θα χαθεί αν συνεχίσεις. Ο κώδικας στον επεξεργαστή θα αντικατασταθεί και οι συνδεδεμένες βιβλιοθήκες θα αφαιρεθούν.',
   'Logo libraries': 'Βιβλιοθήκες Logo',
   'Import library': 'Εισαγωγή βιβλιοθήκης',
   'Logo library files': 'Αρχεία βιβλιοθηκών Logo',

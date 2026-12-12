@@ -62,6 +62,8 @@ Try changing `12` to `6` and the final `30` to `60`. Or choose a new pen color. 
 To grow a pattern with a named counter, try `for [size 10 100 10] [forward :size right 90]`. This counts from 10 through 100 in steps of 10. Leave out the step to count up or down by 1, for example `for [size 5 1] [print :size]`.
 
 ## Reuse functions from another file
+Click the filename above the editor to rename your program; the `.logo` extension stays fixed. The icon beside it shows browser-save status. **Save code** is beside the cursor position, and **New** and **Open** are below the editor. Replacing an existing program asks for confirmation without downloading it automatically.
+
 Choose **Import library** to attach one or more `.logo` files without replacing your current code. Libraries must contain only `to … end` function definitions and comments—not commands that run outside a function. Nothing runs on import; press **Run code** to call the imported functions from your editor.
 
 Imported functions appear in autocomplete, with a comment beside the definition’s name used as its description. Libraries load in the order shown: later libraries override earlier names, and definitions in your main program can override library functions. Built-in commands cannot be replaced.

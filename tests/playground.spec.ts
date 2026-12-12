@@ -306,12 +306,14 @@ test('bounds an empty runaway loop and keeps the page usable', async ({ page }) 
 })
 
 test('saves code and title locally and restores after a reload', async ({ page }) => {
-  await page.getByLabel('Project name').fill('My colorful triangle')
+  await page.getByRole('button', { name: 'Rename file', exact: true }).click()
+  await page.getByLabel('File name', { exact: true }).fill('My colorful triangle')
+  await page.getByLabel('File name', { exact: true }).press('Enter')
   await setCode(page, 'repeat 3 [fd 100 rt 120]')
-  await expect(page.getByText('Saved on this device')).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Saved on this device', exact: true })).toBeVisible()
   await page.reload()
   await expect(codeEditor(page)).toHaveText('repeat 3 [fd 100 rt 120]')
-  await expect(page.getByLabel('Project name')).toHaveValue('My colorful triangle')
+  await expect(page.getByRole('button', { name: 'Rename file', exact: true })).toHaveText('My colorful triangle.logo')
 })
 
 test('imports and exports Logo code without automatically running it', async ({ page }) => {
@@ -319,8 +321,9 @@ test('imports and exports Logo code without automatically running it', async ({ 
     name: 'my-star.logo', mimeType: 'text/plain',
     buffer: Buffer.from('repeat 5 [fd 150 rt 144]'),
   })
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(codeEditor(page)).toHaveText('repeat 5 [fd 150 rt 144]')
-  await expect(page.getByLabel('Project name')).toHaveValue('my-star')
+  await expect(page.getByRole('button', { name: 'Rename file', exact: true })).toHaveText('my-star.logo')
   await expect(page.getByTestId('stage')).toHaveAttribute('data-segments', '0')
   const downloading = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Save code', exact: true }).click()
@@ -366,7 +369,7 @@ test('asks before replacing custom work and preserves undo history', async ({ pa
   await expect(codeEditor(page)).toHaveText('fd 77')
   await page.getByRole('button', { name: 'Idea book', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: /A star is born/ }).click()
-  await page.getByRole('button', { name: 'Open without downloading' }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(codeEditor(page)).toContainText('right 144')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(codeEditor(page)).toHaveText('fd 77')
@@ -377,7 +380,7 @@ test('keeps code usable when browser storage is unavailable', async ({ page }) =
     Storage.prototype.setItem = () => { throw new DOMException('Storage disabled', 'SecurityError') }
   })
   await page.reload()
-  await expect(page.getByText('Download to keep your work')).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Download to keep your work', exact: true })).toBeVisible()
   await setCode(page, 'fd 43')
   await page.getByLabel('Drawing speed').selectOption('3')
   await runButton(page).click()

@@ -20,7 +20,9 @@ test.beforeEach(async ({ page }) => {
 
 test('imports a separate library without replacing code or drawing and autocompletes its functions', async ({ page }) => {
   await editor(page).fill('fd 7')
-  await page.getByLabel('Project name').fill('My program')
+  await page.getByRole('button', { name: 'Rename file', exact: true }).click()
+  await page.getByLabel('File name', { exact: true }).fill('My program')
+  await page.getByLabel('File name', { exact: true }).press('Enter')
   await run(page)
   const choosing = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import library', exact: true }).click()
@@ -28,7 +30,7 @@ test('imports a separate library without replacing code or drawing and autocompl
   await chooser.setFiles(file('steps.logo', 'to my_func :size ; A custom step\nfd :size\nend'))
   await expect(page.getByRole('button', { name: 'Remove library steps.logo' })).toBeVisible()
   await expect(editor(page)).toHaveText('fd 7')
-  await expect(page.getByLabel('Project name')).toHaveValue('My program')
+  await expect(page.getByRole('button', { name: 'Rename file', exact: true })).toHaveText('My program.logo')
   await expect(page.getByTestId('turtle-y')).toHaveText('7')
   await expect(page.getByTestId('stage')).toHaveAttribute('data-segments', '1')
 
@@ -79,7 +81,7 @@ test('persists multiple libraries, resolves cross-library calls and keeps them o
     file('step.logo', 'to step\nfd 20\nend'),
   ])
   await expect(page.locator('.library-list li')).toHaveCount(2)
-  await expect(page.getByText('Saved on this device', { exact: true })).toBeVisible()
+  await expect(page.getByRole('status', { name: 'Saved on this device', exact: true })).toBeVisible()
   await page.reload()
   await expect(editor(page)).toHaveText('walk')
   await expect(page.locator('.library-list li')).toHaveCount(2)
@@ -106,7 +108,7 @@ test('exports a standalone program and clears attachments when opening another p
   const code = Buffer.concat(chunks).toString()
   expect(code).toBe(`${definitions}\n\nmy_func`)
   await page.getByLabel('Logo file', { exact: true }).setInputFiles(file('standalone.logo', code))
-  await page.getByRole('button', { name: 'Open without downloading' }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(page.locator('.library-list li')).toHaveCount(0)
   await run(page)
   await expect(page.getByTestId('turtle-y')).toHaveText('28')

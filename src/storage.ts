@@ -30,7 +30,7 @@ export function loadWorkspace(): Workspace {
       }
     }
   } catch { /* The editor still works when browser storage is disabled. */ }
-  return { version: 1, title: 'My first masterpiece', code: examples[0].code }
+  return { version: 1, title: 'my-drawing', code: examples[0].code }
 }
 
 export function saveWorkspace(workspace: Workspace): boolean {
