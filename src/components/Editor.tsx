@@ -13,6 +13,8 @@ import { completeLogo } from '../logo/completions'
 import { MAX_SOURCE_LENGTH } from '../logo/protocol'
 import type { LogoIssue } from '../logo/protocol'
 import type { RunStatus } from '../hooks/useRunner'
+import { programSource } from '../logo/libraries'
+import type { LogoLibrary } from '../logo/libraries'
 
 const language = StreamLanguage.define({
   token(stream) {
@@ -49,6 +51,7 @@ export interface EditorHandle {
 interface Props {
   ref: Ref<EditorHandle>
   value: string
+  libraries: LogoLibrary[]
   onChange(value: string): void
   onRun(): void
   onStop(): void
@@ -57,7 +60,7 @@ interface Props {
   output: string
 }
 
-export function Editor({ ref, value, onChange, onRun, onStop, status, issue, output }: Props) {
+export function Editor({ ref, value, libraries, onChange, onRun, onStop, status, issue, output }: Props) {
   const { t } = useLanguage()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -85,7 +88,6 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
             ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...completionKeymap, indentWithTab,
           ]),
           EditorState.tabSize.of(2),
-          EditorState.changeFilter.of(transaction => transaction.newDoc.length <= MAX_SOURCE_LENGTH),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({
             'aria-describedby': 'editor-keyboard-help',
@@ -112,10 +114,12 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
     if (!view) return
     view.dispatch({ effects: localeConfig.reconfigure([
       EditorView.contentAttributes.of({ 'aria-label': t('Logo code editor') }),
-      autocompletion({ override: [context => completeLogo(context, t)] }),
+      autocompletion({ override: [context => completeLogo(context, t, libraries)] }),
+      EditorState.changeFilter.of(transaction =>
+        transaction.newDoc.length + programSource('', libraries).length <= MAX_SOURCE_LENGTH),
     ]) })
     view.scrollDOM.setAttribute('aria-label', t('Scrollable code area'))
-  }, [localeConfig, t])
+  }, [localeConfig, t, libraries])
   useEffect(() => {
     const view = editor.current
     if (view && view.state.doc.toString() !== value) {

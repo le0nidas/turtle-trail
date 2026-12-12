@@ -1,6 +1,7 @@
 import { BATCH_SIZE } from './protocol'
 import type { TurtleFrame, WorkerInput, WorkerOutput } from './protocol'
 import { createRuntime, friendlyError } from './runtime'
+import type { LogoLibrary } from './libraries'
 
 const scope = globalThis as unknown as {
   postMessage(message: WorkerOutput): void
@@ -21,10 +22,10 @@ scope.onmessage = (event: MessageEvent<WorkerInput>) => {
   }
   if (currentRun !== null) return
   currentRun = message.runId
-  void execute(message.runId, message.source)
+  void execute(message.runId, message.source, message.libraries)
 }
 
-async function execute(runId: number, source: string) {
+async function execute(runId: number, source: string, libraries: LogoLibrary[] = []) {
   let frames: TurtleFrame[] = []
   let output = ''
   const post = (message: WorkerOutput) => scope.postMessage(message)
@@ -47,7 +48,7 @@ async function execute(runId: number, source: string) {
     },
   })
   try {
-    await runtime.run(source)
+    await runtime.run(source, libraries)
     await flush()
     post({ type: 'done', runId })
   } catch (error) {

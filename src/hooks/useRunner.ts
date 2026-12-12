@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { applyFrames, initialScene, MAX_COMPUTE_MS, MAX_RUN_MS } from '../logo/protocol'
 import type { LogoIssue, Scene, TurtleFrame, WorkerOutput } from '../logo/protocol'
+import type { LogoLibrary } from '../logo/libraries'
 
 export type RunStatus = 'ready' | 'running' | 'done' | 'stopped' | 'error'
 interface Session {
@@ -55,7 +56,7 @@ export function useRunner() {
     setStatus('ready')
   }, [dispose])
 
-  const run = useCallback((source: string) => {
+  const run = useCallback((source: string, libraries: LogoLibrary[] = []) => {
     dispose()
     setScene(initialScene())
     setOutput('')
@@ -149,7 +150,7 @@ export function useRunner() {
       message: 'The turtle could not send back its drawing.',
       hint: 'Try running your program again.',
     })
-    worker.postMessage({ type: 'run', runId: id, source })
+    worker.postMessage({ type: 'run', runId: id, source, libraries })
   }, [dispose])
 
   return { scene, status, issue, output, speed, setSpeed, reducedMotion, run, stop, reset }

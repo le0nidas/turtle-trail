@@ -1,3 +1,5 @@
+import type { LogoLibrary } from './libraries'
+
 export const STAGE_SIZE = 640
 export const MAX_SOURCE_LENGTH = 40_000
 export const MAX_FRAMES = 25_000
@@ -46,7 +48,7 @@ export const initialTurtle = (): TurtleState => ({
 export const initialScene = (): Scene => ({ segments: [], turtle: initialTurtle() })
 
 export type WorkerInput =
-  | { type: 'run'; runId: number; source: string }
+  | { type: 'run'; runId: number; source: string; libraries?: LogoLibrary[] }
   | { type: 'ack'; runId: number }
 
 export type WorkerOutput =

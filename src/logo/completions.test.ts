@@ -3,10 +3,11 @@ import { EditorState } from '@codemirror/state'
 import { describe, expect, it } from 'vitest'
 import { translator } from '../i18n'
 import { completeLogo } from './completions'
+import type { LogoLibrary } from './libraries'
 
-function complete(source: string, explicit = false, locale: 'en' | 'el' = 'en', pos?: number) {
+function complete(source: string, explicit = false, locale: 'en' | 'el' = 'en', pos?: number, libraries: LogoLibrary[] = []) {
   const state = EditorState.create({ doc: source })
-  return completeLogo(new CompletionContext(state, pos ?? state.doc.length, explicit), translator(locale))
+  return completeLogo(new CompletionContext(state, pos ?? state.doc.length, explicit), translator(locale), libraries)
 }
 
 describe('Logo autocomplete', () => {
@@ -18,6 +19,22 @@ describe('Logo autocomplete', () => {
       label: 'my_func', type: 'function',
       detail: 'this is a custom func', info: 'this is a custom func',
     })
+  })
+
+  it('suggests library functions and descriptions while keeping editor definitions first', () => {
+    const libraries = [
+      { name: 'first.logo', code: 'to my_func ; First description\nend' },
+      { name: 'second.logo', code: 'to MY_FUNC ; Run code\nend\nto other ; Another function\nend' },
+    ]
+    const options = complete('my', false, 'el', undefined, libraries)?.options
+    expect(options?.filter(option => option.label.toLowerCase() === 'my_func')).toEqual([
+      { label: 'MY_FUNC', type: 'function', detail: 'Run code', info: 'Run code' },
+    ])
+    expect(options).toContainEqual(expect.objectContaining({ label: 'other', detail: 'Another function' }))
+    expect(complete('to my_func ; Mine\nend\nmy', false, 'en', undefined, libraries)?.options
+      .filter(option => option.label.toLowerCase() === 'my_func')).toEqual([
+      { label: 'my_func', type: 'function', detail: 'Mine', info: 'Mine' },
+    ])
   })
 
   it('handles indented, case-insensitive headers, inputs, and functions without comments', () => {

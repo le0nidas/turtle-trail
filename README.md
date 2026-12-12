@@ -61,11 +61,18 @@ Try changing `12` to `6` and the final `30` to `60`. Or choose a new pen color. 
 
 To grow a pattern with a named counter, try `for [size 10 100 10] [forward :size right 90]`. This counts from 10 through 100 in steps of 10. Leave out the step to count up or down by 1, for example `for [size 5 1] [print :size]`.
 
+## Reuse functions from another file
+Choose **Import library** to attach one or more `.logo` files without replacing your current code. Libraries must contain only `to … end` function definitions and comments—not commands that run outside a function. Nothing runs on import; press **Run code** to call the imported functions from your editor.
+
+Imported functions appear in autocomplete, with a comment beside the definition’s name used as its description. Libraries load in the order shown: later libraries override earlier names, and definitions in your main program can override library functions. Built-in commands cannot be replaced.
+
+Use the remove button beside a library to detach it, or import the same filename again to replace it. Libraries are saved with your workspace in this browser. **Save code** includes their definitions in the downloaded `.logo` file so it works on its own. Opening another project or creating a new one clears the attached libraries; resetting the canvas does not. Code and libraries share the 40,000-character limit.
+
 ## Your ideas stay on your device
 
 The app has no accounts, ads, analytics, or third-party runtime scripts. Your programs execute in your browser; opening or saving a program does not upload it.
 
-The current code, project name, and language preference are stored in your browser on this device. They are **not synced or backed up**: anyone using the same browser profile can see them, and clearing browser data can remove them. Use **Save code** to keep a `.logo` backup or move your work to another computer.
+The current code, attached libraries, project name, and language preference are stored in your browser on this device. They are **not synced or backed up**: anyone using the same browser profile can see them, and clearing browser data can remove them. Use **Save code** to keep a `.logo` backup or move your work to another computer.
 
 The online playground is hosted on GitHub Pages, so loading the site still makes normal requests to GitHub's hosting infrastructure.
 

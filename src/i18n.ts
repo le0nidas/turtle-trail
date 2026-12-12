@@ -13,6 +13,8 @@ export function loadLocale(): Locale {
 export function translator(locale: Locale): Translate {
   return (text, values) => {
     if (locale === 'el') {
+      const library = /^Library “(.+)”: ([\s\S]*)$/.exec(text)
+      if (library) return `Βιβλιοθήκη «${library[1]}»: ${translator(locale)(library[2])}`
       const unknown = /^Your turtle doesn't know “(.+)” yet\.$/.exec(text)
       if (unknown) return `Η χελώνα σου δεν γνωρίζει ακόμα την εντολή «${unknown[1]}».`
       const suggestion = /^Did you mean (.+)\? Find it in the command guide\.$/.exec(text)

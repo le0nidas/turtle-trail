@@ -5,6 +5,7 @@
   "modifications": [
     "ES module export",
     "Replace dynamic arity eval with function length metadata",
-    "Await optional execution checkpoint hooks for resource limits and backpressure"
+    "Await optional execution checkpoint hooks for resource limits and backpressure",
+    "Add a parser-backed definition-only library loading API without executing top-level instructions"
   ]
 }

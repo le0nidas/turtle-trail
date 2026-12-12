@@ -296,7 +296,7 @@ test('saves code and title locally and restores after a reload', async ({ page }
 })
 
 test('imports and exports Logo code without automatically running it', async ({ page }) => {
-  await page.locator('input[type=file]').setInputFiles({
+  await page.getByLabel('Logo file', { exact: true }).setInputFiles({
     name: 'my-star.logo', mimeType: 'text/plain',
     buffer: Buffer.from('repeat 5 [fd 150 rt 144]'),
   })

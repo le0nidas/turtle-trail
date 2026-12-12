@@ -14,6 +14,10 @@ describe('language preference', () => {
       expect(getItem).toHaveBeenCalledWith(LANGUAGE_KEY)
     }
   })
+  it('translates library errors while preserving filenames', () => {
+    expect(translator('el')('Library “shapes.logo”: Your new command needs an end.'))
+      .toBe('Βιβλιοθήκη «shapes.logo»: Η νέα σου εντολή χρειάζεται ένα end.')
+  })
 
   it('translates every syntax argument hint without changing Logo command names', () => {
     const t = translator('el')

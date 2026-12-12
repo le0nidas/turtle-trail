@@ -5,6 +5,8 @@ import {
 } from './protocol'
 import type { LogoIssue, TurtleFrame } from './protocol'
 import { TurtleModel } from './turtle'
+import { isLogoLibrary, programSource } from './libraries'
+import type { LogoLibrary } from './libraries'
 
 export interface RuntimeOptions {
   onFrame(frame: TurtleFrame): void
@@ -14,6 +16,11 @@ export interface RuntimeOptions {
 
 export function friendlyError(error: unknown): LogoIssue {
   const raw = error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
+  const library = /^Library “(.+)”: ([\s\S]*)$/.exec(raw)
+  if (library) {
+    const issue = friendlyError(new Error(library[2]))
+    return { ...issue, message: `Library “${library[1]}”: ${issue.message}` }
+  }
   const unknown = /Don't know how to ([\w.]+)/i.exec(raw)
   if (unknown) {
     const name = unknown[1].toLowerCase()
@@ -78,8 +85,18 @@ export function createRuntime(options: RuntimeOptions) {
   return {
     turtle,
     interpreter,
-    async run(source: string) {
-      if (source.length > MAX_SOURCE_LENGTH) throw new Error('That program is too long. Keep it under 40,000 characters.')
+    async run(source: string, libraries: readonly LogoLibrary[] = []) {
+      if (!libraries.every(isLogoLibrary)) throw new Error('Choose a plain-text Logo library.')
+      if (programSource(source, libraries).length > MAX_SOURCE_LENGTH) throw new Error('That program is too long. Keep it under 40,000 characters.')
+      for (const library of libraries) {
+        try {
+          const count = await interpreter.loadProcedures(library.code)
+          if (!count) throw new Error('No function definitions were found.')
+        } catch (error) {
+          const message = error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
+          throw new Error(`Library “${library.name}”: ${message}`, { cause: error })
+        }
+      }
       lastCheck = performance.now()
       await interpreter.run(source)
     },

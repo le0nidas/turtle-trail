@@ -1134,6 +1134,19 @@ export default function LogoInterpreter(turtle, stream, savehook) {
     });
   };
 
+  // Local adaptation: register library definitions without executing instructions.
+  self.loadProcedures = string => self.queueTask(() => {
+    const atoms = parse(string);
+    let count = 0;
+    while (atoms.length) {
+      if (!isKeyword(atoms.shift(), 'TO'))
+        throw new Error('Libraries can only contain to … end definitions and comments.');
+      self.dispatch('TO', atoms, true);
+      count++;
+    }
+    return count;
+  });
+
   self.definition = (name, proc) => {
 
     function defn(atom) {

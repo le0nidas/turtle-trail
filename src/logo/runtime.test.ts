@@ -184,6 +184,78 @@ describe('Logo beginner dialect', () => {
   })
 })
 
+describe('Logo libraries', () => {
+  it('loads definitions without drawing or printing, then calls them from the main program', async () => {
+    const runtime = setup()
+    const libraries = [{ name: 'shapes.logo', code: 'to my_func :size ; A reusable step\nprint :size\nfd :size\nend' }]
+    await runtime.run('; No calls yet', libraries)
+    expect(runtime.frames).toEqual([])
+    expect(runtime.output).toEqual([])
+    await runtime.run('my_func 25', libraries)
+    expect(runtime.turtle.state.y).toBe(25)
+    expect(runtime.output.join('')).toBe('25\n')
+  })
+
+  it('supports cross-library calls and case-insensitive override order', async () => {
+    const libraries = [
+      { name: 'first.logo', code: 'TO walk :size\nhelper :size\nEND\nto helper :size\nfd 1\nend' },
+      { name: 'second.logo', code: 'to HELPER :size\nfd :size\nend' },
+    ]
+    const runtime = setup()
+    await runtime.run('walk 20', libraries)
+    expect(runtime.turtle.state.y).toBe(20)
+    await runtime.run('to helper :size\nfd :size * 2\nend\nwalk 20', libraries)
+    expect(runtime.turtle.state.y).toBe(60)
+  })
+
+  it.each([
+    'fd 100',
+    'print "hello',
+    'repeat 100000000 []',
+    'to step\nfd 10\nend\nstep',
+    'make "size 20',
+    '[to fake end]',
+  ])('rejects top-level instructions without running them: %s', async code => {
+    const runtime = setup()
+    await expect(runtime.run('fd 5', [{ name: 'bad.logo', code }])).rejects.toThrow('Library “bad.logo”: Libraries can only contain')
+    expect(runtime.frames).toEqual([])
+    expect(runtime.output).toEqual([])
+  })
+
+  it.each([
+    ['to step\nfd 10', 'Expected END'],
+    ['to step\nrepeat 2 [fd 10\nend', "Expected ']'"],
+    ['to forward\nend', "Can't redefine primitive"],
+    ['to to\nend', "Can't redefine primitive"],
+    ['; only comments', 'No function definitions'],
+  ])('reports library filenames for invalid definitions: %s', async (code, message) => {
+    const result = setup().run('fd 5', [{ name: 'broken.logo', code }])
+    await expect(result).rejects.toThrow('Library “broken.logo”:')
+    await expect(result).rejects.toThrow(message)
+  })
+
+  it('uses the Logo parser for inline definitions, lists, quoted words, and comments', async () => {
+    const runtime = setup()
+    await runtime.run('words', [{
+      name: 'words.logo',
+      code: '; to fake end\nTO words print [to end] print "end END',
+    }])
+    expect(runtime.output.join('')).toBe('to end\nend\n')
+  })
+
+  it('rejects oversized combined programs and invalid library content before drawing', async () => {
+    const runtime = setup()
+    await expect(runtime.run('fd 1', [{ name: 'large.logo', code: ';'.padEnd(MAX_SOURCE_LENGTH, 'x') }])).rejects.toThrow('too long')
+    await expect(runtime.run('fd 1', [{ name: 'binary.logo', code: '\0' }])).rejects.toThrow('plain-text')
+    expect(runtime.frames).toEqual([])
+  })
+
+  it('keeps filename context when converting library errors to friendly messages', () => {
+    expect(friendlyError(new Error('Library “shapes.logo”: TO: Expected END')).message)
+      .toBe('Library “shapes.logo”: Your new command needs an end.')
+  })
+})
+
 describe('reference content', () => {
   it.each(commands.map(command => [command.name, command.example]))('executes the %s command example', async (_name, code) => {
     await setup().run(code)
