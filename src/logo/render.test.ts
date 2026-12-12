@@ -7,12 +7,29 @@ function drawingCanvas(width = STAGE_SIZE * 2) {
     setTransform: vi.fn(), fillRect: vi.fn(), translate: vi.fn(), scale: vi.fn(),
     save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(),
     bezierCurveTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(),
+    arc: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(),
     fillText: vi.fn(), measureText: vi.fn((text: string) => ({ width: text.length * 6 })),
     fillStyle: '', font: '', textAlign: '', textBaseline: '',
   }
   const canvas = { width, getContext: vi.fn(() => context) } as unknown as HTMLCanvasElement
   return { canvas, context }
 }
+
+describe('grid axes', () => {
+  it('can hide axes without hiding grid dots', () => {
+    const { canvas, context } = drawingCanvas()
+    expect(renderScene(canvas, initialScene(), true, false)).toBe(true)
+    expect(context.arc).toHaveBeenCalled()
+    expect(context.stroke).not.toHaveBeenCalled()
+  })
+
+  it('keeps axes visible by default when the grid is enabled', () => {
+    const { canvas, context } = drawingCanvas()
+    expect(renderScene(canvas, initialScene(), true)).toBe(true)
+    expect(context.arc).toHaveBeenCalled()
+    expect(context.stroke).toHaveBeenCalledOnce()
+  })
+})
 
 describe('saved image credit', () => {
   it.each([640, 1280])('centers a light-grey credit and vector heart at width %i', width => {

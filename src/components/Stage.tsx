@@ -30,8 +30,8 @@ export function Stage({ scene, previewScene, previewEnabled, onPreview, status, 
   const [expanded, setExpanded] = useState(false)
   const [selectedDot, setSelectedDot] = useState<{ x: number, y: number } | null>(null)
   useEffect(() => {
-    if (canvas.current && !renderScene(canvas.current, scene, grid)) onMessage(t("Your browser could not create a drawing canvas."))
-  }, [scene, grid, onMessage, t])
+    if (canvas.current && !renderScene(canvas.current, scene, grid, !previewEnabled)) onMessage(t("Your browser could not create a drawing canvas."))
+  }, [scene, grid, previewEnabled, onMessage, t])
   useEffect(() => {
     if (!expanded) return
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') setExpanded(false) }
@@ -86,7 +86,7 @@ export function Stage({ scene, previewScene, previewEnabled, onPreview, status, 
           {previewScene && <DrawingPreview scene={previewScene} />}
           {turtle.visible && <div className="stage-turtle" style={{ left: `${50 + turtle.x / STAGE_SIZE * 100}%`, top: `${50 - turtle.y / STAGE_SIZE * 100}%`, transform: `translate(-50%, -50%) rotate(${turtle.heading}deg)` }}><Turtle /></div>}
           {!selectedDot && !previewScene?.segments.length && scene.segments.length === 0 && status === 'ready' && <div className="canvas-invitation"><span>{t("Your next adventure starts here.")}</span><span>{t("Press")} <strong>{t("Run code")}</strong> {t("to wake up your turtle.")}</span></div>}
-          <span className="axis-label north">+ y</span><span className="axis-label east">+ x</span>
+          {!previewEnabled && <><span className="axis-label north">+ y</span><span className="axis-label east">+ x</span></>}
           {grid && selectedDot && <DotDistance turtle={turtle} dot={selectedDot} />}
         </div></div>
         {grid && <div className="grid-scale">

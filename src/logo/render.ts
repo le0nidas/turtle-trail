@@ -3,7 +3,7 @@ import type { Scene } from './protocol'
 
 export const GRID_SPACING = 20
 
-export function renderScene(canvas: HTMLCanvasElement, scene: Scene, grid = false) {
+export function renderScene(canvas: HTMLCanvasElement, scene: Scene, grid = false, axes = grid) {
   const context = canvas.getContext('2d')
   if (!context) return false
   const scale = canvas.width / STAGE_SIZE
@@ -19,14 +19,16 @@ export function renderScene(canvas: HTMLCanvasElement, scene: Scene, grid = fals
         context.fill()
       }
     }
-    context.strokeStyle = '#a8b8ad'
-    context.lineWidth = 0.9
-    context.beginPath()
-    context.moveTo(STAGE_SIZE / 2, 0)
-    context.lineTo(STAGE_SIZE / 2, STAGE_SIZE)
-    context.moveTo(0, STAGE_SIZE / 2)
-    context.lineTo(STAGE_SIZE, STAGE_SIZE / 2)
-    context.stroke()
+    if (axes) {
+      context.strokeStyle = '#a8b8ad'
+      context.lineWidth = 0.9
+      context.beginPath()
+      context.moveTo(STAGE_SIZE / 2, 0)
+      context.lineTo(STAGE_SIZE / 2, STAGE_SIZE)
+      context.moveTo(0, STAGE_SIZE / 2)
+      context.lineTo(STAGE_SIZE, STAGE_SIZE / 2)
+      context.stroke()
+    }
   }
   context.translate(STAGE_SIZE / 2, STAGE_SIZE / 2)
   context.scale(1, -1)

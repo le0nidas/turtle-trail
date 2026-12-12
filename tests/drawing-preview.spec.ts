@@ -21,6 +21,8 @@ test('previews on toggle and newline insertion without changing the actual scene
   await expect(preview).toHaveAttribute('data-segments', '1')
   await expect(preview).toHaveCSS('opacity', '0.3')
   await expect(preview).toHaveCSS('pointer-events', 'none')
+  await expect(page.locator('.axis-label')).toHaveCount(0)
+  const withoutAxes = await actual.evaluate(canvas => (canvas as HTMLCanvasElement).toDataURL())
   const firstPreview = await preview.evaluate(canvas => (canvas as HTMLCanvasElement).toDataURL())
   await editor.press('ControlOrMeta+End')
   await editor.pressSequentially('rt 90 fd 40')
@@ -31,9 +33,11 @@ test('previews on toggle and newline insertion without changing the actual scene
   await expect(page.getByTestId('turtle-y')).toHaveText('25')
   await expect(page.getByTestId('stage')).toHaveAttribute('data-segments', '1')
   await expect(page.getByLabel('Program output', { exact: true })).toHaveText('7')
-  expect(await actual.evaluate(canvas => (canvas as HTMLCanvasElement).toDataURL())).toBe(original)
+  expect(await actual.evaluate(canvas => (canvas as HTMLCanvasElement).toDataURL())).toBe(withoutAxes)
   await toggle.click()
   await expect(preview).toHaveCount(0)
+  await expect(page.locator('.axis-label')).toHaveCount(2)
+  expect(await actual.evaluate(canvas => (canvas as HTMLCanvasElement).toDataURL())).toBe(original)
 })
 
 test('supports libraries and hides incomplete or failed previews without normal run errors', async ({ page }) => {
