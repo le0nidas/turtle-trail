@@ -40,6 +40,30 @@ test('documents, autocompletes, and runs sine and cosine commands', async ({ pag
   }
 })
 
+test('autocompletes custom functions while typing and shows inline descriptions', async ({ page }) => {
+  const definition = 'to my_func ; this is a custom func\nend\n'
+  await setCode(page, definition)
+  await codeEditor(page).press('ControlOrMeta+End')
+  await codeEditor(page).pressSequentially('my')
+  const option = page.getByRole('option').filter({ has: page.locator('.cm-completionLabel').filter({ hasText: /^my_func$/ }) })
+  await expect(option).toBeVisible()
+  await expect(option.locator('.cm-completionDetail')).toHaveText('this is a custom func')
+  await codeEditor(page).pressSequentially('_f')
+  await expect(option).toBeVisible()
+  await option.click()
+  await expect(codeEditor(page).locator('.cm-line')).toHaveText([
+    'to my_func ; this is a custom func', 'end', 'my_func',
+  ])
+
+  await setCode(page, 'to my_func ; Updated description\nend\nmy')
+  await codeEditor(page).press('Control+Space')
+  await expect(option.locator('.cm-completionDetail')).toHaveText('Updated description')
+  await codeEditor(page).press('Escape')
+  await setCode(page, 'my')
+  await codeEditor(page).press('Control+Space')
+  await expect(page.locator('.cm-completionLabel').filter({ hasText: /^my_func$/ })).toHaveCount(0)
+})
+
 test('documents, autocompletes, and runs for loops', async ({ page }) => {
   await page.getByLabel('Command category').selectOption('Loops')
   await page.getByRole('searchbox', { name: 'Search commands' }).fill('for')

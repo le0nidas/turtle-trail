@@ -1,16 +1,15 @@
 import { useLanguage } from '../i18n'
-import type { Translate } from '../i18n'
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Ref } from 'react'
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter } from '@codemirror/view'
 import { bracketMatching, HighlightStyle, indentOnInput, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
-import type { CompletionContext } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, redo, undo } from '@codemirror/commands'
 import { tags } from '@lezer/highlight'
 import { ArrowRight, Check, CircleAlert, CornerDownLeft, Play, Redo2, Square, Undo2 } from 'lucide-react'
-import { commands, supportedNames } from '../logo/catalog'
+import { supportedNames } from '../logo/catalog'
+import { completeLogo } from '../logo/completions'
 import { MAX_SOURCE_LENGTH } from '../logo/protocol'
 import type { LogoIssue } from '../logo/protocol'
 import type { RunStatus } from '../hooks/useRunner'
@@ -41,20 +40,6 @@ const highlighting = HighlightStyle.define([
   { tag: tags.number, color: '#8d4f24' },
   { tag: tags.variableName, color: '#3e607f' },
 ])
-
-function complete(context: CompletionContext, t: Translate) {
-  const word = context.matchBefore(/[\w.]*/)
-  if (!word || (!context.explicit && word.from === word.to)) return null
-  return {
-    from: word.from,
-    options: [
-      ...commands.flatMap(command => [command.name, ...command.aliases].map(label => ({
-        label, type: 'function', detail: t(command.syntax), info: t(command.description),
-      }))),
-      { label: 'end', type: 'keyword', info: t('Finish a new command recipe.') },
-    ],
-  }
-}
 
 export interface EditorHandle {
   insert(text: string): void
@@ -127,7 +112,7 @@ export function Editor({ ref, value, onChange, onRun, onStop, status, issue, out
     if (!view) return
     view.dispatch({ effects: localeConfig.reconfigure([
       EditorView.contentAttributes.of({ 'aria-label': t('Logo code editor') }),
-      autocompletion({ override: [context => complete(context, t)] }),
+      autocompletion({ override: [context => completeLogo(context, t)] }),
     ]) })
     view.scrollDOM.setAttribute('aria-label', t('Scrollable code area'))
   }, [localeConfig, t])
