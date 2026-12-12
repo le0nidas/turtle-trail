@@ -93,14 +93,8 @@ test('remains usable when language storage is blocked or contains an unsupported
 
 test('keeps Greek layouts and controls accessible on desktop and mobile', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
   await page.getByLabel('Language', { exact: true }).selectOption('el')
-  await expect(page.getByRole('button', { name: 'Εναλλαγή αποστάσεων από τις άκρες' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.edge-distances text')).toHaveText([
-    ...Array(4).fill('320 βήματα'), ...Array(4).fill('453 βήματα'),
-  ])
-  await expect(page.locator('.edge-distances')).toHaveAttribute('aria-label',
-    'Αποστάσεις από τις άκρες και τις γωνίες του καμβά σε βήματα: πάνω 320, δεξιά 320, κάτω 320, αριστερά 320, πάνω αριστερά 453, πάνω δεξιά 453, κάτω δεξιά 453, κάτω αριστερά 453.')
+  await expect(page.getByRole('button', { name: 'Εναλλαγή πλέγματος καμβά' })).toHaveAttribute('aria-pressed', 'true')
   for (const width of [1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await expect(page.getByLabel('Γλώσσα', { exact: true })).toBeVisible()
@@ -109,8 +103,11 @@ test('keeps Greek layouts and controls accessible on desktop and mobile', async 
   for (const name of ['Ο κώδικάς σου', 'Καμβάς', 'Εντολές']) {
     await page.getByRole('button', { name, exact: true }).click()
     if (name === 'Καμβάς') {
-      await expect(page.getByRole('button', { name: 'Εναλλαγή αποστάσεων από τις άκρες' })).toBeVisible()
-      await expect(page.locator('.edge-distances')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Εναλλαγή πλέγματος καμβά' })).toBeVisible()
+      const stage = page.getByTestId('stage')
+      const bounds = (await stage.boundingBox())!
+      await stage.hover({ position: { x: 380 / 640 * bounds.width, y: 240 / 640 * bounds.height } })
+      await expect(page.locator('.dot-distance')).toHaveAccessibleName('Απόσταση από την επιλεγμένη τελεία: 100 βήματα.')
     }
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
     expect(results.violations.map(({ id, nodes }) => ({ id, elements: nodes.map(node => node.target) }))).toEqual([])

@@ -30,7 +30,7 @@ Turtle Trail turns simple instructions into something you can see. Move forward,
 No installation is needed to [play online](https://www.turtle-trail.tech/).
 
 - **Write, run, explore.** A CodeMirror editor with syntax highlighting, autocomplete, undo, and friendly error messages.
-- **Watch your ideas take shape.** An animated canvas with adjustable drawing speed, a grid, turtle coordinates, and an expanded view. Toggle the ruler to see the turtle’s distance to each canvas edge and all four corners in Logo steps. Point to a grid dot to see its straight-line distance from the turtle, rounded to the nearest step; these guides stay out of saved pictures.
+- **Watch your ideas take shape.** An animated canvas with adjustable drawing speed, a grid, turtle coordinates, and an expanded view. Whenever the grid is enabled, point to a dot to see its straight-line distance from the turtle in Logo steps, rounded to the nearest step; these guides stay out of saved pictures.
 - **Find your next turtle word.** Search 32 documented commands across movement, drawing, loops, numbers, and variables, including `pos`, `xcor`, and `ycor` for the turtle’s current position, `for` for counting loops, and `sin` and `cos` for angles in degrees. Insert examples straight into your code.
 - **Borrow a little inspiration.** Six starter projects: a square, triangle, star, spiral, flower, and a reusable shape recipe.
 - **Keep what you create.** Your current project saves in this browser. Download and reopen `.logo` files, or save your drawing as a PNG.

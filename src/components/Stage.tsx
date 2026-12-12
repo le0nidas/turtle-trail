@@ -1,13 +1,12 @@
 import { useLanguage } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { Download, Grid2X2, Maximize2, Minimize2, RotateCcw, Ruler } from 'lucide-react'
+import { Download, Grid2X2, Maximize2, Minimize2, RotateCcw } from 'lucide-react'
 import { STAGE_SIZE } from '../logo/protocol'
 import type { Scene } from '../logo/protocol'
 import { downloadBlob, GRID_SPACING, renderScene, safeFilename } from '../logo/render'
 import type { RunStatus } from '../hooks/useRunner'
 import { Turtle } from './Turtle'
-import { EdgeDistances } from './EdgeDistances'
 import { DotDistance } from './DotDistance'
 
 interface Props {
@@ -24,7 +23,6 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
   const { t } = useLanguage()
   const canvas = useRef<HTMLCanvasElement>(null)
   const [grid, setGrid] = useState(true)
-  const [measure, setMeasure] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [selectedDot, setSelectedDot] = useState<{ x: number, y: number } | null>(null)
   useEffect(() => {
@@ -53,7 +51,7 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
   }
   const { turtle } = scene
   const pointToDot = (event: PointerEvent<HTMLDivElement>) => {
-    if (!measure || !grid) return
+    if (!grid) return
     const bounds = event.currentTarget.getBoundingClientRect()
     const x = (event.clientX - bounds.left) / bounds.width * STAGE_SIZE
     const y = (event.clientY - bounds.top) / bounds.height * STAGE_SIZE
@@ -72,7 +70,6 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
         <div className="panel-heading"><span className="panel-step">02</span><h2 id="stage-title">{t("Your canvas")}</h2></div>
         <div className="icon-actions">
           <button className={`icon-button ${grid ? 'is-active' : ''}`} onClick={() => { setGrid(!grid); setSelectedDot(null) }} aria-label={t("Toggle canvas grid")} aria-pressed={grid} title={t("Show or hide grid")}><Grid2X2 size={17} /></button>
-          <button className={`icon-button ${measure ? 'is-active' : ''}`} onClick={() => { setMeasure(!measure); setSelectedDot(null) }} aria-label={t("Toggle edge distances")} aria-pressed={measure} title={t("Show or hide distances to canvas edges and corners")}><Ruler size={17} /></button>
           <button className="icon-button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? t("Shrink canvas") : t("Expand canvas")} aria-expanded={expanded} title={expanded ? t("Shrink canvas") : t("Expand canvas")}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
         </div>
       </header>
@@ -81,11 +78,10 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
         <div className="canvas-viewport"><div className="canvas-square" data-testid="stage" data-segments={scene.segments.length}
           onPointerMove={pointToDot} onPointerDown={pointToDot} onPointerLeave={() => setSelectedDot(null)} onPointerCancel={() => setSelectedDot(null)}>
           <canvas ref={canvas} width={STAGE_SIZE * 2} height={STAGE_SIZE * 2} role="img" aria-label={t('Turtle drawing with {count} line segments. Turtle at x {x}, y {y}, heading {heading} degrees.', { count: scene.segments.length, x: Math.round(turtle.x), y: Math.round(turtle.y), heading: Math.round(turtle.heading) })}>{t("Your turtle drawing appears here.")}</canvas>
-          {measure && <EdgeDistances turtle={turtle} />}
           {turtle.visible && <div className="stage-turtle" style={{ left: `${50 + turtle.x / STAGE_SIZE * 100}%`, top: `${50 - turtle.y / STAGE_SIZE * 100}%`, transform: `translate(-50%, -50%) rotate(${turtle.heading}deg)` }}><Turtle /></div>}
-          {measure && grid && selectedDot && <DotDistance turtle={turtle} dot={selectedDot} />}
-          {!measure && scene.segments.length === 0 && status === 'ready' && <div className="canvas-invitation"><span>{t("Your next adventure starts here.")}</span><span>{t("Press")} <strong>{t("Run code")}</strong> {t("to wake up your turtle.")}</span></div>}
-          {!measure && <><span className="axis-label north">+ y</span><span className="axis-label east">+ x</span></>}
+          {!selectedDot && scene.segments.length === 0 && status === 'ready' && <div className="canvas-invitation"><span>{t("Your next adventure starts here.")}</span><span>{t("Press")} <strong>{t("Run code")}</strong> {t("to wake up your turtle.")}</span></div>}
+          <span className="axis-label north">+ y</span><span className="axis-label east">+ x</span>
+          {grid && selectedDot && <DotDistance turtle={turtle} dot={selectedDot} />}
         </div></div>
         {grid && <div className="grid-scale">
           <svg width="44" height="16" viewBox="0 0 44 16" aria-hidden="true">

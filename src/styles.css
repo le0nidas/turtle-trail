@@ -163,10 +163,6 @@ kbd { font-family: inherit; font-size: inherit; }
 .canvas-square canvas { display: block; width: 100%; height: 100%; }
 .grid-scale { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px 0; color: #496652; font-size: 11px; line-height: 1.5; }
 .grid-scale svg { flex-shrink: 0; }
-.edge-distances { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.edge-distances line { stroke: #28644f; stroke-opacity: .35; stroke-width: 1; stroke-dasharray: 3 6; vector-effect: non-scaling-stroke; }
-.edge-distances rect { fill: #fffefa; stroke: #28644f; stroke-opacity: .35; stroke-width: 1; }
-.edge-distances text { fill: #28644f; fill-opacity: .35; font-size: 19px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .dot-distance { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dot-distance line { stroke: #28644f; stroke-width: 2; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .dot-distance circle { fill: #28644f; stroke: #fffefa; stroke-width: 2; }

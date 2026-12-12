@@ -11,13 +11,13 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('measures hovered dots only with the ruler and grid enabled', async ({ page }) => {
+test('measures hovered dots by default and disables previews with the grid', async ({ page }) => {
   const preview = page.locator('.dot-distance')
-  const ruler = page.getByRole('button', { name: 'Toggle edge distances' })
   const grid = page.getByRole('button', { name: 'Toggle canvas grid' })
-  await pointAt(page, 380, 240)
+  await expect(grid).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Toggle edge distances' })).toHaveCount(0)
+  await expect(page.locator('.edge-distances')).toHaveCount(0)
   await expect(preview).toHaveCount(0)
-  await ruler.click()
   const picture = await page.locator('canvas').evaluate(canvas => canvas.toDataURL())
   await pointAt(page, 380, 240)
   await expect(preview).toHaveAccessibleName('Distance to selected dot: 100 steps.')
@@ -38,7 +38,7 @@ test('measures hovered dots only with the ruler and grid enabled', async ({ page
   await expect(preview).toHaveCount(0)
 
   await pointAt(page, 380, 240)
-  await ruler.focus()
+  await grid.focus()
   await page.keyboard.press('Space')
   await expect(preview).toHaveCount(0)
   await page.keyboard.press('Space')
@@ -50,14 +50,16 @@ test('measures hovered dots only with the ruler and grid enabled', async ({ page
   await expect(preview).toHaveCount(0)
   await pointAt(page, 380, 240)
   await expect(preview).toHaveCount(0)
-  await expect(page.locator('.edge-distances')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(preview).toHaveCount(0)
+  await pointAt(page, 400, 240)
+  await expect(preview).toBeVisible()
 })
 
 test('updates the distance from the current turtle position without moving the pointer', async ({ page }) => {
   await page.getByLabel('Drawing speed').selectOption('3')
   const editor = page.getByRole('textbox', { name: 'Logo code editor' })
   await editor.fill('pu setxy 60 80 ht')
-  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
   await editor.focus()
   await pointAt(page, 440, 160)
   const preview = page.locator('.dot-distance')

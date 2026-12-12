@@ -108,7 +108,7 @@ test('documents, autocompletes, and runs for loops', async ({ page }) => {
   await expect(page.getByLabel('Program output')).toHaveText('3\n2\n1')
 })
 
-test('shows a clear grid boundary and 20-step spacing with or without the ruler', async ({ page }) => {
+test('shows a clear grid boundary and 20-step spacing when the grid is enabled', async ({ page }) => {
   const stage = page.getByTestId('stage')
   const legend = page.getByText('20 steps between dots', { exact: true })
   const gridToggle = page.getByRole('button', { name: 'Toggle canvas grid' })
@@ -126,15 +126,11 @@ test('shows a clear grid boundary and 20-step spacing with or without the ruler'
   await expect(legend).toBeVisible()
   await expectBoundary()
   expect(await readGridPixels()).toEqual([[123, 145, 130, 255], [123, 145, 130, 255]])
-  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
-  await expect(legend).toBeVisible()
-  await expectBoundary()
-  expect(await readGridPixels()).toEqual([[123, 145, 130, 255], [123, 145, 130, 255]])
   await gridToggle.click()
   await expect(legend).toHaveCount(0)
   await expectBoundary()
   expect(await readGridPixels()).toEqual([[255, 255, 255, 255], [255, 255, 255, 255]])
-  await expect(page.locator('.edge-distances')).toBeVisible()
+  await expect(page.locator('.dot-distance')).toHaveCount(0)
   await gridToggle.click()
   await page.getByRole('button', { name: 'Expand canvas' }).click()
   await expect(legend).toBeVisible()
@@ -147,85 +143,6 @@ test('shows a clear grid boundary and 20-step spacing with or without the ruler'
   await expect(page.locator('.grid-scale')).toBeVisible()
   await expectBoundary()
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
-})
-
-test('toggles live edge and corner distances independently of the grid and resets them with the turtle', async ({ page }) => {
-  const toggle = page.getByRole('button', { name: 'Toggle edge distances' })
-  const overlay = page.locator('.edge-distances')
-  const expectDistances = async (top: number, right: number, bottom: number, left: number) => {
-    const topLeft = Math.round(Math.hypot(top, left))
-    const topRight = Math.round(Math.hypot(top, right))
-    const bottomRight = Math.round(Math.hypot(bottom, right))
-    const bottomLeft = Math.round(Math.hypot(bottom, left))
-    await expect(overlay).toHaveAttribute('aria-label',
-      `Distance to canvas edges and corners in steps: top ${top}, right ${right}, bottom ${bottom}, left ${left}, top left ${topLeft}, top right ${topRight}, bottom right ${bottomRight}, bottom left ${bottomLeft}.`)
-    for (const [edge, distance] of Object.entries({ top, right, bottom, left, topLeft, topRight, bottomRight, bottomLeft })) {
-      await expect(overlay.locator(`[data-edge="${edge}"]`)).toHaveAttribute('data-distance', String(distance))
-      await expect(overlay.locator(`[data-edge="${edge}"] text`)).toHaveText(`${distance} steps`)
-    }
-    const lines = overlay.locator('line')
-    await expect(lines).toHaveCount(8)
-    for (const [index, endX, endY] of [[4, 0, 0], [5, 640, 0], [6, 640, 640], [7, 0, 640]]) {
-      await expect(lines.nth(index)).toHaveAttribute('x1', String(left))
-      await expect(lines.nth(index)).toHaveAttribute('y1', String(top))
-      await expect(lines.nth(index)).toHaveAttribute('x2', String(endX))
-      await expect(lines.nth(index)).toHaveAttribute('y2', String(endY))
-    }
-    const positions = await overlay.locator('[data-edge] > g').evaluateAll(groups =>
-      groups.map(group => {
-        const matrix = (group as SVGGElement).transform.baseVal.getItem(0).matrix
-        return { x: matrix.e, y: matrix.f }
-      }))
-    for (const [index, label] of positions.entries()) {
-      expect(label.x).toBeGreaterThanOrEqual(65)
-      expect(label.x).toBeLessThanOrEqual(575)
-      expect(label.y).toBeGreaterThanOrEqual(20)
-      expect(label.y).toBeLessThanOrEqual(620)
-      for (const other of positions.slice(index + 1)) {
-        expect(Math.abs(label.x - other.x) >= 128 || Math.abs(label.y - other.y) >= 40).toBe(true)
-      }
-    }
-  }
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-  await expect(overlay).toHaveCount(0)
-  await toggle.focus()
-  await page.keyboard.press('Space')
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
-  await expectDistances(320, 320, 320, 320)
-  await expect(overlay.locator('line').first()).toHaveCSS('stroke-width', '1px')
-  await expect(overlay.locator('line').first()).toHaveCSS('stroke-opacity', '0.35')
-  await expect(overlay.locator('rect').first()).toHaveCSS('stroke-opacity', '0.35')
-  await expect(overlay.locator('text').first()).toHaveCSS('fill-opacity', '0.35')
-  await expect(overlay.locator('text').first()).toHaveCSS('font-weight', '400')
-  await page.getByRole('button', { name: 'Toggle canvas grid' }).click()
-  await expectDistances(320, 320, 320, 320)
-
-  await page.getByLabel('Drawing speed').selectOption('1')
-  await setCode(page, 'fd 110 rt 90 fd 80')
-  await runButton(page).click()
-  await expectDistances(210, 320, 430, 320)
-  await expect(done(page)).toBeVisible()
-  await expectDistances(210, 240, 430, 400)
-  await page.getByRole('button', { name: 'Expand canvas' }).click()
-  await expectDistances(210, 240, 430, 400)
-  await page.keyboard.press('Escape')
-  await toggle.click()
-  await expect(overlay).toHaveCount(0)
-  await expect(page.getByTestId('turtle-x')).toHaveText('80')
-  await expect(page.getByTestId('stage')).toHaveAttribute('data-segments', '2')
-  await toggle.click()
-  await page.getByRole('button', { name: 'Reset', exact: true }).click()
-  await expectDistances(320, 320, 320, 320)
-
-  await page.getByLabel('Drawing speed').selectOption('3')
-  await setCode(page, 'pu setxy -320 320')
-  await runButton(page).click()
-  await expect(done(page)).toBeVisible()
-  await expectDistances(0, 640, 640, 0)
-  await setCode(page, 'fd 350 rt 90 fd 350 ht')
-  await runButton(page).click()
-  await expect(done(page)).toBeVisible()
-  await expectDistances(610, 610, 30, 30)
 })
 
 test('runs the starter square and renders actual colored pixels', async ({ page }) => {
@@ -336,9 +253,13 @@ test('imports and exports Logo code without automatically running it', async ({ 
 })
 
 test('downloads a valid PNG without the grid, turtle, or distance guides', async ({ page }) => {
-  await page.getByRole('button', { name: 'Toggle edge distances' }).click()
+  const stage = page.getByTestId('stage')
+  const bounds = (await stage.boundingBox())!
+  await stage.hover({ position: { x: 380 / 640 * bounds.width, y: 240 / 640 * bounds.height } })
+  await expect(page.locator('.dot-distance')).toBeVisible()
   const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Save picture', exact: true }).click()
+  await page.getByRole('button', { name: 'Save picture', exact: true }).focus()
+  await page.keyboard.press('Enter')
   const download = await downloading
   expect(download.suggestedFilename()).toMatch(/\.png$/)
   const stream = await download.createReadStream()
