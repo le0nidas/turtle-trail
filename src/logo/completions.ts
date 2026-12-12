@@ -12,7 +12,7 @@ function procedureCompletions(sources: readonly string[]): Completion[] {
       const name = label.toLowerCase()
       if (supportedNames.has(name)) continue
       const description = match[2]?.trim() || undefined
-      procedures.set(name, { label, type: 'function', detail: description, info: description })
+      procedures.set(name, { label, type: 'function custom', detail: description, info: description })
     }
   }
   return [...procedures.values()]

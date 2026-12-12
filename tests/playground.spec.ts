@@ -47,6 +47,9 @@ test('autocompletes custom functions while typing and shows inline descriptions'
   await codeEditor(page).pressSequentially('my')
   const option = page.getByRole('option').filter({ has: page.locator('.cm-completionLabel').filter({ hasText: /^my_func$/ }) })
   await expect(option).toBeVisible()
+  const icon = option.locator('.cm-completionIcon-function.cm-completionIcon-custom')
+  await expect(icon).toHaveCSS('color', 'rgb(255, 255, 255)')
+  expect(await icon.evaluate(element => getComputedStyle(element, '::after').content)).toBe('"cf"')
   await expect(option.locator('.cm-completionDetail')).toHaveText('this is a custom func')
   await codeEditor(page).pressSequentially('_f')
   await expect(option).toBeVisible()
@@ -62,6 +65,22 @@ test('autocompletes custom functions while typing and shows inline descriptions'
   await setCode(page, 'my')
   await codeEditor(page).press('Control+Space')
   await expect(page.locator('.cm-completionLabel').filter({ hasText: /^my_func$/ })).toHaveCount(0)
+})
+
+test('marks Logo and custom functions with same-color lf and cf icons', async ({ page }) => {
+  await setCode(page, 'to forward_custom ; A custom command\nend\nfo')
+  await codeEditor(page).press('Control+Space')
+  const custom = page.getByRole('option').filter({ has: page.locator('.cm-completionLabel').filter({ hasText: /^forward_custom$/ }) })
+  const builtin = page.getByRole('option').filter({ has: page.locator('.cm-completionLabel').filter({ hasText: /^forward$/ }) })
+  const customIcon = custom.locator('.cm-completionIcon-function.cm-completionIcon-custom')
+  const builtinIcon = builtin.locator('.cm-completionIcon-function')
+  await expect(customIcon).toBeVisible()
+  await expect(builtinIcon).toBeVisible()
+  expect(await customIcon.evaluate(element => getComputedStyle(element, '::after').content)).toBe('"cf"')
+  expect(await builtinIcon.evaluate(element => getComputedStyle(element, '::after').content)).toBe('"lf"')
+  const color = await builtinIcon.evaluate(element => getComputedStyle(element).color)
+  await expect(customIcon).toHaveCSS('color', color)
+  await expect(builtin.locator('.cm-completionIcon-custom')).toHaveCount(0)
 })
 
 test('documents, autocompletes, and runs for loops', async ({ page }) => {

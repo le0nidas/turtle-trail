@@ -16,7 +16,7 @@ describe('Logo autocomplete', () => {
     const result = complete(source)
     expect(result?.from).toBe(source.length - 2)
     expect(result?.options).toContainEqual({
-      label: 'my_func', type: 'function',
+      label: 'my_func', type: 'function custom',
       detail: 'this is a custom func', info: 'this is a custom func',
     })
   })
@@ -28,23 +28,23 @@ describe('Logo autocomplete', () => {
     ]
     const options = complete('my', false, 'el', undefined, libraries)?.options
     expect(options?.filter(option => option.label.toLowerCase() === 'my_func')).toEqual([
-      { label: 'MY_FUNC', type: 'function', detail: 'Run code', info: 'Run code' },
+      { label: 'MY_FUNC', type: 'function custom', detail: 'Run code', info: 'Run code' },
     ])
     expect(options).toContainEqual(expect.objectContaining({ label: 'other', detail: 'Another function' }))
     expect(complete('to my_func ; Mine\nend\nmy', false, 'en', undefined, libraries)?.options
       .filter(option => option.label.toLowerCase() === 'my_func')).toEqual([
-      { label: 'my_func', type: 'function', detail: 'Mine', info: 'Mine' },
+      { label: 'my_func', type: 'function custom', detail: 'Mine', info: 'Mine' },
     ])
   })
 
   it('handles indented, case-insensitive headers, inputs, and functions without comments', () => {
     const result = complete('  TO My_Shape :size :angle ;  Draw a shape; keep turning  \r\nend\r\nto plain\nend\nmy_')
     expect(result?.options).toContainEqual({
-      label: 'My_Shape', type: 'function',
+      label: 'My_Shape', type: 'function custom',
       detail: 'Draw a shape; keep turning', info: 'Draw a shape; keep turning',
     })
     expect(result?.options).toContainEqual({
-      label: 'plain', type: 'function', detail: undefined, info: undefined,
+      label: 'plain', type: 'function custom', detail: undefined, info: undefined,
     })
   })
 
@@ -56,23 +56,23 @@ describe('Logo autocomplete', () => {
   it('deduplicates names case-insensitively using the latest declaration', () => {
     const result = complete('to my_func ; Old\nend\nto MY_FUNC ; New\nend\nmy')
     expect(result?.options.filter(option => option.label.toLowerCase() === 'my_func')).toEqual([
-      { label: 'MY_FUNC', type: 'function', detail: 'New', info: 'New' },
+      { label: 'MY_FUNC', type: 'function custom', detail: 'New', info: 'New' },
     ])
   })
 
   it('keeps built-ins localized without translating user descriptions or duplicating primitives', () => {
     const result = complete('to forward ; Custom\nend\nto my_func ; Run code\nend\nmy', false, 'el')
     expect(result?.options.filter(option => option.label === 'forward')).toEqual([
-      expect.objectContaining({ detail: 'forward απόσταση' }),
+      expect.objectContaining({ type: 'function', detail: 'forward απόσταση' }),
     ])
     expect(result?.options).toContainEqual({
-      label: 'my_func', type: 'function', detail: 'Run code', info: 'Run code',
+      label: 'my_func', type: 'function custom', detail: 'Run code', info: 'Run code',
     })
   })
 
   it('finds definitions below the cursor and while their bodies are unfinished', () => {
     expect(complete('my\nto my_func ; Still editing', false, 'en', 2)?.options).toContainEqual({
-      label: 'my_func', type: 'function', detail: 'Still editing', info: 'Still editing',
+      label: 'my_func', type: 'function custom', detail: 'Still editing', info: 'Still editing',
     })
   })
 

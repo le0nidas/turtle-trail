@@ -118,6 +118,9 @@ main { max-width: 1600px; margin: 0 auto; padding: 0 3.6%; }
 .cm-tooltip { background: #fffefa !important; border: 1px solid #d7dfd0 !important; border-radius: 6px; overflow: hidden; }
 .cm-tooltip-autocomplete { font-size: 11px; }
 .cm-tooltip-autocomplete ul li[aria-selected] { background: #28644f !important; color: white !important; }
+.cm-tooltip-autocomplete .cm-completionIcon-function { width: 1.6em; }
+.cm-tooltip-autocomplete .cm-completionIcon-function::after { content: 'lf'; }
+.cm-tooltip-autocomplete .cm-completionIcon-custom::after { content: 'cf'; }
 .editor-position { display: flex; justify-content: space-between; font-size: 8px; color: #8b9582; padding: 9px 13px; border-top: 1px solid #edf0e5; background: #fafaf5; }
 .editor-position > span:last-child { font-family: Georgia, serif; font-size: 10px; font-style: italic; }
 .output-area { min-height: 84px; max-height: 145px; overflow: auto; padding: 16px; border-top: 1px solid var(--line); background: #f4f6ee; font-size: 10px; }
