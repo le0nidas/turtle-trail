@@ -33,7 +33,7 @@ No installation is needed to [play online](https://www.turtle-trail.tech/).
 - **Watch your ideas take shape.** An animated canvas with adjustable drawing speed, a grid, turtle coordinates, and an expanded view. Whenever the grid is enabled, point to a dot to see its straight-line distance from the turtle in Logo steps, rounded to the nearest step; these guides stay out of saved pictures.
 - **Find your next turtle word.** Search 32 documented commands across movement, drawing, loops, numbers, and variables, including `pos`, `xcor`, and `ycor` for the turtle’s current position, `for` for counting loops, and `sin` and `cos` for angles in degrees. Insert examples straight into your code.
 - **Borrow a little inspiration.** Six starter projects: a square, triangle, star, spiral, flower, and a reusable shape recipe.
-- **Keep what you create.** Your current project saves in this browser. Download and reopen `.logo` files, or save your drawing as a PNG.
+- **Keep what you create.** Your current project saves in this browser. Download and reopen `.logo` files, or save your drawing as a PNG with a light-grey “Created with ♥ using turtle-trail.tech” credit at the bottom.
 - **Make yourself at home.** English and Greek interfaces, with a responsive layout for smaller screens. Logo command names stay in English.
 - **Stay in control.** Programs run in a Web Worker with execution limits and a Stop button.
 

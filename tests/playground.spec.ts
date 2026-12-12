@@ -252,7 +252,7 @@ test('imports and exports Logo code without automatically running it', async ({ 
   expect(Buffer.concat(chunks).toString()).toBe('repeat 5 [fd 150 rt 144]')
 })
 
-test('downloads a valid PNG without the grid, turtle, or distance guides', async ({ page }) => {
+test('downloads a PNG with a centered grey credit but no grid, turtle, or distance guides', async ({ page }) => {
   const stage = page.getByTestId('stage')
   const bounds = (await stage.boundingBox())!
   await stage.hover({ position: { x: 380 / 640 * bounds.width, y: 240 / 640 * bounds.height } })
@@ -269,16 +269,35 @@ test('downloads a valid PNG without the grid, turtle, or distance guides', async
   expect([...image.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
   expect(image.readUInt32BE(16)).toBe(1280)
   expect(image.readUInt32BE(20)).toBe(1280)
-  const hasOnlyWhitePixels = await page.evaluate(async bytes => {
+  const credit = await page.evaluate(async bytes => {
     const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
     const canvas = document.createElement('canvas')
     canvas.width = bitmap.width
     canvas.height = bitmap.height
     const context = canvas.getContext('2d')!
     context.drawImage(bitmap, 0, 0)
-    return context.getImageData(0, 0, canvas.width, canvas.height).data.every(value => value === 255)
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data
+    const bounds = { left: canvas.width, right: 0, top: canvas.height, bottom: 0, count: 0, grey: true }
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const index = (y * canvas.width + x) * 4
+        const [r, g, b, a] = pixels.subarray(index, index + 4)
+        if (r === 255 && g === 255 && b === 255 && a === 255) continue
+        bounds.left = Math.min(bounds.left, x)
+        bounds.right = Math.max(bounds.right, x)
+        bounds.top = Math.min(bounds.top, y)
+        bounds.bottom = Math.max(bounds.bottom, y)
+        bounds.count++
+        bounds.grey &&= r === g && g === b && r >= 176 && a === 255
+      }
+    }
+    return bounds
   }, [...image])
-  expect(hasOnlyWhitePixels).toBe(true)
+  expect(credit.count).toBeGreaterThan(0)
+  expect(credit.grey).toBe(true)
+  expect(credit.top).toBeGreaterThan(1220)
+  expect(credit.bottom).toBeLessThan(1270)
+  expect(Math.abs((credit.left + credit.right) / 2 - 640)).toBeLessThan(4)
 })
 
 test('keeps all examples in the header menu without the inspiration gallery', async ({ page }) => {

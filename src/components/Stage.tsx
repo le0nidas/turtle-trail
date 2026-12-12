@@ -4,7 +4,7 @@ import type { PointerEvent } from 'react'
 import { Download, Grid2X2, Maximize2, Minimize2, RotateCcw } from 'lucide-react'
 import { STAGE_SIZE } from '../logo/protocol'
 import type { Scene } from '../logo/protocol'
-import { downloadBlob, GRID_SPACING, renderScene, safeFilename } from '../logo/render'
+import { downloadBlob, GRID_SPACING, renderImage, renderScene, safeFilename } from '../logo/render'
 import type { RunStatus } from '../hooks/useRunner'
 import { Turtle } from './Turtle'
 import { DotDistance } from './DotDistance'
@@ -38,7 +38,7 @@ export function Stage({ scene, status, title, speed, onSpeed, onReset, onMessage
   const download = () => {
     const image = document.createElement('canvas')
     image.width = image.height = STAGE_SIZE * 2
-    if (!renderScene(image, scene)) {
+    if (!renderImage(image, scene)) {
       onMessage(t("The picture could not be saved. Try downloading your code instead."))
       return
     }

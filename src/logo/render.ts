@@ -43,6 +43,41 @@ export function renderScene(canvas: HTMLCanvasElement, scene: Scene, grid = fals
   return true
 }
 
+export function renderImage(canvas: HTMLCanvasElement, scene: Scene) {
+  const context = canvas.getContext('2d')
+  if (!context || !renderScene(canvas, scene)) return false
+
+  const scale = canvas.width / STAGE_SIZE
+  context.save()
+  context.setTransform(scale, 0, 0, scale, 0, 0)
+  context.fillStyle = '#b0b0b0'
+  context.font = '12px sans-serif'
+  context.textAlign = 'left'
+  context.textBaseline = 'middle'
+  const prefix = 'Created with'
+  const suffix = 'using turtle-trail.tech'
+  const prefixWidth = context.measureText(prefix).width
+  const suffixWidth = context.measureText(suffix).width
+  const heartSize = 12
+  const gap = 4
+  const x = (STAGE_SIZE - prefixWidth - suffixWidth - heartSize - gap * 2) / 2
+  const y = STAGE_SIZE - 18
+  context.fillText(prefix, x, y)
+  context.fillText(suffix, x + prefixWidth + heartSize + gap * 2, y)
+
+  context.translate(x + prefixWidth + gap, y - heartSize / 2)
+  context.beginPath()
+  context.moveTo(6, 12)
+  context.bezierCurveTo(4, 10, 0, 7, 0, 3.5)
+  context.bezierCurveTo(0, -0.5, 4, -1, 6, 2)
+  context.bezierCurveTo(8, -1, 12, -0.5, 12, 3.5)
+  context.bezierCurveTo(12, 7, 8, 10, 6, 12)
+  context.closePath()
+  context.fill()
+  context.restore()
+  return true
+}
+
 export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
