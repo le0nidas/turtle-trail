@@ -1,7 +1,7 @@
 import { useLanguage } from '../i18n'
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Ref } from 'react'
-import { Compartment, EditorState } from '@codemirror/state'
+import { Annotation, Compartment, EditorState } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLineGutter } from '@codemirror/view'
 import { bracketMatching, HighlightStyle, indentOnInput, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
@@ -16,6 +16,8 @@ import type { RunStatus } from '../hooks/useRunner'
 import { programSource } from '../logo/libraries'
 import type { LogoLibrary } from '../logo/libraries'
 import { safeFilename } from '../logo/render'
+
+const externalChange = Annotation.define<boolean>()
 
 const language = StreamLanguage.define({
   token(stream) {
@@ -59,7 +61,7 @@ interface Props {
   onNew(): void
   onOpen(): void
   onSave(): void
-  onChange(value: string): void
+  onChange(value: string, newlineAdded?: boolean): void
   onRun(): void
   onStop(): void
   status: RunStatus
@@ -131,7 +133,13 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
             spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off',
           }),
           EditorView.updateListener.of(update => {
-            if (update.docChanged) callbacks.current.onChange(update.state.doc.toString())
+            if (update.docChanged && update.transactions.some(transaction => transaction.docChanged && !transaction.annotation(externalChange))) {
+              let newlineAdded = false
+              update.changes.iterChanges((_fromA, _toA, _fromB, _toB, inserted) => {
+                if (inserted.lines > 1) newlineAdded = true
+              })
+              callbacks.current.onChange(update.state.doc.toString(), newlineAdded)
+            }
             if (update.docChanged || update.selectionSet) {
               const position = update.state.selection.main.head
               const line = update.state.doc.lineAt(position)
@@ -162,7 +170,7 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
     if (view && view.state.doc.toString() !== value) {
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: value },
-        annotations: isolateHistory.of('full'),
+        annotations: [isolateHistory.of('full'), externalChange.of(true)],
       })
     }
   }, [value])

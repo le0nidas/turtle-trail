@@ -191,6 +191,8 @@ export const greek: Record<string, string> = {
   'to run': 'για εκτέλεση',
   '· Esc, then Tab to leave editor': '· Esc και μετά Tab για έξοδο από τον επεξεργαστή',
   'Your canvas': 'Ο καμβάς σου',
+  'Toggle drawing preview': 'Εναλλαγή προεπισκόπησης σχεδίου',
+  'Preview code after each new line without moving the turtle': 'Προεπισκόπηση κώδικα μετά από κάθε νέα γραμμή χωρίς να κινείται η χελώνα',
   'Toggle canvas grid': 'Εναλλαγή πλέγματος καμβά',
   'Show or hide grid': 'Εμφάνιση ή απόκρυψη πλέγματος',
   '{steps} steps between dots': '{steps} βήματα ανάμεσα στις τελείες',

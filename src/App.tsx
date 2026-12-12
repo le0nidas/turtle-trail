@@ -11,6 +11,7 @@ import { LibraryPicker } from './components/LibraryPicker'
 import { Stage } from './components/Stage'
 import { Turtle } from './components/Turtle'
 import { useRunner } from './hooks/useRunner'
+import { useDrawingPreview } from './hooks/useDrawingPreview'
 import { examples } from './logo/catalog'
 import { MAX_SOURCE_LENGTH } from './logo/protocol'
 import { downloadBlob, safeFilename } from './logo/render'
@@ -40,7 +41,10 @@ export default function App() {
   const libraryImportVersion = useRef(0)
   const workspace = useRef({ code, libraries })
   useEffect(() => { workspace.current = { code, libraries } }, [code, libraries])
-  const { scene, status, issue, output, speed, setSpeed, run, stop, reset } = useRunner()
+  const { scene, status, issue, output, speed, setSpeed, run, stop: stopRunner, reset: resetRunner } = useRunner()
+  const { enabled: previewEnabled, toggle: togglePreview, request: requestPreview, clear: clearPreview, scene: previewScene } = useDrawingPreview()
+  const stop = () => { clearPreview(); stopRunner() }
+  const reset = () => { clearPreview(); resetRunner() }
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -65,10 +69,11 @@ export default function App() {
     return () => clearTimeout(timeout)
   }, [message])
 
-  const updateCode = useCallback((value: string) => {
+  const updateCode = useCallback((value: string, newlineAdded = false) => {
     setCode(value)
     setSaveState('saving')
-  }, [])
+    if (newlineAdded) requestPreview(value, workspace.current.libraries)
+  }, [requestPreview])
 
   const openDialog = (name: DialogName, opener: HTMLButtonElement) => {
     // Safari does not focus buttons on pointer clicks, so record a real focus target.
@@ -86,6 +91,7 @@ export default function App() {
     }
     libraryImportVersion.current++
     setLibraries(next)
+    requestPreview(workspace.current.code, next)
     setSaveState('saving')
     return null
   }
@@ -112,12 +118,15 @@ export default function App() {
 
   const removeLibrary = (name: string) => {
     libraryImportVersion.current++
-    setLibraries(current => current.filter(library => library.name !== name))
+    const next = workspace.current.libraries.filter(library => library.name !== name)
+    setLibraries(next)
+    requestPreview(workspace.current.code, next)
     setSaveState('saving')
   }
 
   const runCode = () => {
     if (!code.trim()) return
+    clearPreview()
     run(code, libraries)
   }
 
@@ -213,7 +222,8 @@ export default function App() {
             onNew={() => requestProject({ title: 'my-drawing', code: t("; What will your turtle make today?\n\n") })}
             onOpen={() => input.current?.click()} onSave={exportCode}
             onChange={updateCode} onRun={runCode} onStop={stop} status={status} issue={issue} output={output} />
-          <Stage scene={scene} status={status} title={title} speed={speed} onSpeed={setSpeed} onReset={reset} onMessage={setMessage} />
+          <Stage scene={scene} previewScene={previewScene} previewEnabled={previewEnabled} onPreview={() => togglePreview(code, libraries)}
+            status={status} title={title} speed={speed} onSpeed={setSpeed} onReset={reset} onMessage={setMessage} />
           <CommandGuide onInsert={example => { editor.current?.insert(example); setMobilePanel('code'); setMessage(t("Example added at your cursor. Change it, then give it a run!")) }} />
         </div>
 
