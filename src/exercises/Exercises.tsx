@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { ArrowLeft, Download, Flag, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { Dialog } from '../components/Dialog'
+import { trackEvent } from '../analytics'
 import { useLanguage } from '../i18n'
 import { downloadBlob, safeFilename } from '../logo/render'
 import { starterExercises } from './catalog'
@@ -87,6 +88,7 @@ export function Exercises({ onMessage }: Props) {
     if (others.length >= 100) { setError(t('You can save up to 100 exercises. Export a JSON backup to keep more.')); return }
     const next = { ...workspace, exercises: [...others, draft] }
     const saved = saveExercises(next)
+    trackEvent('exercise-save')
     updateWorkspace(next)
     setSaveState(saved ? 'saved' : 'unavailable')
     onMessage(t(saved ? 'Exercise saved in this browser. Export JSON for a backup.'
@@ -95,6 +97,7 @@ export function Exercises({ onMessage }: Props) {
   const deleteExercise = () => {
     if (!pendingDeletion) return
     const { kind, exercise } = pendingDeletion
+    trackEvent(kind === 'draft' ? 'exercise-delete-draft' : 'exercise-delete')
     const current = latest.current
     const exercises = kind === 'exercise' ? current.exercises.filter(item => item.id !== exercise.id) : current.exercises
     const removesDraft = current.draft?.id === exercise.id
@@ -119,6 +122,7 @@ export function Exercises({ onMessage }: Props) {
       if (file.size > MAX_EXERCISE_FILE_SIZE) throw Error()
       const exercise = parseExercise(await file.text())
       if (disposed.current || version !== importVersion.current) return
+      trackEvent('exercise-import')
       // Imported boards become independent copies, never overwrite a starter or custom board.
       replaceDraft({ ...exercise, id: crypto.randomUUID() })
       setError('')
@@ -129,6 +133,7 @@ export function Exercises({ onMessage }: Props) {
   const exportExercise = () => {
     const exercise = view.kind === 'solve' ? view.exercise : workspace.draft
     if (!exercise || !isExercise(exercise)) return
+    trackEvent('exercise-export')
     downloadBlob(new Blob([JSON.stringify(exercise, null, 2)], { type: 'application/json' }), `${safeFilename(exercise.title)}.exercise.json`)
   }
   const active = view.kind === 'solve' ? view.exercise : view.kind === 'builder' ? workspace.draft : null
@@ -142,7 +147,10 @@ export function Exercises({ onMessage }: Props) {
           <button className="text-button" onClick={() => fileInput.current?.click()}><Upload size={15} />{t('Import exercise')}</button>
           {active && <button className="text-button" onClick={exportExercise} disabled={!isExercise(active)}><Download size={15} />{t('Export exercise')}</button>}
           {view.kind === 'builder' && workspace.draft && <button className="text-button" onClick={() => setPendingDeletion({ kind: 'draft', exercise: workspace.draft! })}><Trash2 size={15} />{t('Delete draft')}</button>}
-          <button className="primary-button" onClick={() => replaceDraft({ ...blankExercise(), title: t('My exercise') })}><Plus size={15} />{t('Create exercise')}</button>
+          <button className="primary-button" onClick={() => {
+            trackEvent('exercise-create')
+            replaceDraft({ ...blankExercise(), title: t('My exercise') })
+          }}><Plus size={15} />{t('Create exercise')}</button>
         </div>
       </header>
       <input ref={fileInput} type="file" accept=".json,application/json" hidden aria-label={t('Exercise JSON file')} onChange={importExercise} />
@@ -152,12 +160,12 @@ export function Exercises({ onMessage }: Props) {
       {view.kind === 'list' && <>
         {workspace.draft && <div className="draft-banner"><span>{t('Your exercise draft')}: {workspace.draft.title}</span>
           <div className="exercise-actions">
-            <button className="text-button" onClick={() => setView({ kind: 'builder' })}><Pencil size={15} />{t('Continue editing')}</button>
+            <button className="text-button" onClick={() => { trackEvent('exercise-continue'); setView({ kind: 'builder' }) }}><Pencil size={15} />{t('Continue editing')}</button>
             <button className="text-button" onClick={() => setPendingDeletion({ kind: 'draft', exercise: workspace.draft! })}><Trash2 size={15} />{t('Delete draft')}</button>
           </div></div>}
         <h3>{t('Start with a challenge')}</h3>
         <div className="exercise-cards">{starterExercises.map((exercise, index) =>
-          <button key={exercise.id} className="exercise-card" onClick={() => setView({ kind: 'solve', exercise, testing: false })}>
+          <button key={exercise.id} className="exercise-card" onClick={() => { trackEvent('exercise-solve'); setView({ kind: 'solve', exercise, testing: false }) }}>
             <div className="exercise-thumbnail"><ExerciseBoard exercise={exercise} /></div>
             <span className="exercise-number">{String(index + 1).padStart(2, '0')}</span>
             <h4>{t(exercise.title)}</h4><p>{t(exercise.instructions)}</p><span className="exercise-card-link"><Flag size={14} />{t('Solve exercise')}</span>
@@ -168,8 +176,9 @@ export function Exercises({ onMessage }: Props) {
             <article key={exercise.id} className="panel custom-exercise">
               <div><h4>{exercise.title}</h4><p>{exercise.instructions}</p></div>
               <div className="exercise-actions">
-                <button className="text-button" onClick={() => setView({ kind: 'solve', exercise, testing: false })}><Flag size={15} />{t('Solve exercise')}</button>
+                <button className="text-button" onClick={() => { trackEvent('exercise-solve'); setView({ kind: 'solve', exercise, testing: false }) }}><Flag size={15} />{t('Solve exercise')}</button>
                 <button className="text-button" onClick={() => {
+                  trackEvent('exercise-edit')
                   if (workspace.draft && JSON.stringify(workspace.draft) !== JSON.stringify(exercise)) setPending(exercise)
                   else beginDraft(exercise)
                 }}><Pencil size={15} />{t('Edit exercise')}</button>
@@ -188,7 +197,10 @@ export function Exercises({ onMessage }: Props) {
           updateWorkspace({ ...workspace, draft: history.future[0] })
           setHistory({ past: [...history.past, workspace.draft], future: history.future.slice(1) })
         }} onSave={saveDraft} onTest={() => {
-          if (workspace.draft && isExercise(workspace.draft)) setView({ kind: 'solve', exercise: workspace.draft, testing: true })
+          if (workspace.draft && isExercise(workspace.draft)) {
+            trackEvent('exercise-test')
+            setView({ kind: 'solve', exercise: workspace.draft, testing: true })
+          }
         }} />}
       {view.kind === 'solve' && <>
         <div className="exercise-brief"><div><h3>{t(view.exercise.title)}</h3><p>{t(view.exercise.instructions)}</p></div>

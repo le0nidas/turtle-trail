@@ -78,7 +78,13 @@ Use the remove button beside a library to detach it, or import the same filename
 
 ## Your ideas stay on your device
 
-The app has no accounts or ads. It uses GoatCounter, a third-party, cookie-free analytics service, to measure site visits. Your programs execute in your browser; opening or saving a program does not upload it.
+The app has no accounts or ads. It uses GoatCounter, a third-party, cookie-free analytics service, to measure site visits and selected feature interactions. Your programs execute in your browser; opening or saving a program does not upload it.
+
+Analytics records language-specific virtual page views: `/en/playground`, `/el/playground`, `/en/exercises`, and `/el/exercises`. Events use the same language prefix, for example `en/playground-new` or `el/exercise-create`. Switching language records a new view of the current section. These labels do not change the actual site URL.
+
+Tracked Playground controls include New/Open, completed file imports, renaming, saving code, Run/Stop/Reset, library browsing/import/removal/replacement, the idea book and example selection, replacement decisions, editor expansion and Undo/Redo buttons, preview/grid/canvas controls, drawing speed, saving pictures, mobile panels, and command guide expansion/insertion/search/filter controls. Shared site controls include language selection, home, help, privacy, and dialog dismissal. Command search records usage on blur, never query text or individual keystrokes.
+
+Exercise events cover creating, editing, continuing, saving, testing, solving, importing, exporting, deleting, running, resetting, and exporting solutions. Clicking **Create exercise** records the click even if draft replacement is subsequently cancelled. No code, exercise titles, instructions, board data, filenames, or search text are included in these events. Consecutive views of the same section and language are ignored; repeated action clicks are counted individually. Localhost traffic is excluded by GoatCounter's default filtering.
 
 The current code, attached libraries, project name, and language preference are stored in your browser on this device. They are **not synced or backed up**: anyone using the same browser profile can see them, and clearing browser data can remove them. Use **Save code** to keep a `.logo` backup or move your work to another computer.
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { trackEvent } from '../analytics'
 import { Check, LibraryBig, Plus } from 'lucide-react'
 import { useLanguage } from '../i18n'
 import { readyLibraries } from '../logo/libraryCatalog'
@@ -23,6 +24,7 @@ export function LibraryPicker({ libraries, onImport, onClose }: Props) {
           const existing = libraries.find(item => item.name === library.name)
           const added = existing?.code === library.code
           const add = () => {
+            trackEvent(existing ? 'playground-library-replace' : 'playground-library-add')
             setError(onImport({ name: library.name, code: library.code }))
             setReplacement(null)
           }
@@ -38,7 +40,7 @@ export function LibraryPicker({ libraries, onImport, onClose }: Props) {
                 <p>{t('A library named {name} is already attached. Replace it with this version?', { name: library.name })}</p>
                 <div className="library-catalog-actions">
                   <button className="primary-button" onClick={add}>{t('Replace library')}</button>
-                  <button className="text-button" onClick={() => setReplacement(null)}>{t('Keep existing')}</button>
+                  <button className="text-button" onClick={() => { trackEvent('playground-library-keep'); setReplacement(null) }}>{t('Keep existing')}</button>
                 </div>
               </div> : <div className="library-catalog-actions">
                 <button className="primary-button" disabled={added} onClick={() => {

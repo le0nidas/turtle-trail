@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n'
+import { trackControl } from '../analytics'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { Download, Eye, Grid2X2, Maximize2, Minimize2, RotateCcw } from 'lucide-react'
@@ -28,6 +29,7 @@ interface Props {
 
 export function Stage({ exercise, scene, previewScene, previewEnabled, onPreview, status, title, speed, onSpeed, onReset, onMessage }: Props) {
   const { t } = useLanguage()
+  const analyticsSection = exercise ? 'exercises' : 'playground'
   const canvas = useRef<HTMLCanvasElement>(null)
   const [grid, setGrid] = useState(true)
   const [expanded, setExpanded] = useState(false)
@@ -43,6 +45,7 @@ export function Stage({ exercise, scene, previewScene, previewEnabled, onPreview
   }, [expanded])
 
   const download = () => {
+    trackControl(analyticsSection, 'picture-export')
     const image = document.createElement('canvas')
     image.width = image.height = STAGE_SIZE * 2
     if (!renderImage(image, scene)) {
@@ -76,9 +79,9 @@ export function Stage({ exercise, scene, previewScene, previewEnabled, onPreview
       <header className="panel-header">
         <div className="panel-heading"><span className="panel-step">02</span><h2 id="stage-title">{t("Your canvas")}</h2></div>
         <div className="icon-actions">
-          {!exercise && <button className={`icon-button ${previewEnabled ? 'is-active' : ''}`} onClick={onPreview} aria-label={t("Toggle drawing preview")} aria-pressed={previewEnabled} title={t("Preview code after each new line without moving the turtle")}><Eye size={17} /></button>}
-          <button className={`icon-button ${grid ? 'is-active' : ''}`} onClick={() => { setGrid(!grid); setSelectedDot(null) }} aria-label={t("Toggle canvas grid")} aria-pressed={grid} title={t("Show or hide grid")}><Grid2X2 size={17} /></button>
-          <button className="icon-button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? t("Shrink canvas") : t("Expand canvas")} aria-expanded={expanded} title={expanded ? t("Shrink canvas") : t("Expand canvas")}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
+          {!exercise && <button className={`icon-button ${previewEnabled ? 'is-active' : ''}`} onClick={() => { trackControl(analyticsSection, previewEnabled ? 'preview-off' : 'preview-on'); onPreview() }} aria-label={t("Toggle drawing preview")} aria-pressed={previewEnabled} title={t("Preview code after each new line without moving the turtle")}><Eye size={17} /></button>}
+          <button className={`icon-button ${grid ? 'is-active' : ''}`} onClick={() => { trackControl(analyticsSection, grid ? 'grid-off' : 'grid-on'); setGrid(!grid); setSelectedDot(null) }} aria-label={t("Toggle canvas grid")} aria-pressed={grid} title={t("Show or hide grid")}><Grid2X2 size={17} /></button>
+          <button className="icon-button" onClick={() => { trackControl(analyticsSection, expanded ? 'canvas-shrink' : 'canvas-expand'); setExpanded(!expanded) }} aria-label={expanded ? t("Shrink canvas") : t("Expand canvas")} aria-expanded={expanded} title={expanded ? t("Shrink canvas") : t("Expand canvas")}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
         </div>
       </header>
       <div className="stage-surface">
@@ -104,7 +107,7 @@ export function Stage({ exercise, scene, previewScene, previewEnabled, onPreview
         <div className="canvas-coordinates"><span>x <b data-testid="turtle-x">{Math.round(turtle.x)}</b></span><span>y <b data-testid="turtle-y">{Math.round(turtle.y)}</b></span><span>{t("direction")} <b>{Math.round(turtle.heading)}°</b></span><span className="pen-indicator"><i style={{ backgroundColor: turtle.color }} />{t("pen")} {turtle.penDown ? t("down") : t("up")}</span></div>
       </div>
       <footer className="stage-controls">
-        <label className="speed-control"><span>{t("Take it")}</span><select aria-label={t("Drawing speed")} value={speed} onChange={event => onSpeed(Number(event.target.value))}><option value={1}>{t("nice & slow")}</option><option value={2}>{t("at a steady pace")}</option><option value={3}>{t("super speedy")}</option></select></label>
+        <label className="speed-control"><span>{t("Take it")}</span><select aria-label={t("Drawing speed")} value={speed} onChange={event => { trackControl(analyticsSection, 'speed-change'); onSpeed(Number(event.target.value)) }}><option value={1}>{t("nice & slow")}</option><option value={2}>{t("at a steady pace")}</option><option value={3}>{t("super speedy")}</option></select></label>
         <div className="stage-footer-actions">
           <button className="text-button" onClick={onReset} title={t("Clear the drawing and send the turtle home")}><RotateCcw size={15} /><span>{t("Reset")}</span></button>
           <button className="text-button" onClick={download}><Download size={15} /><span>{t("Save picture")}</span></button>

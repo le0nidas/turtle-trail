@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n'
+import { trackControl } from '../analytics'
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Ref } from 'react'
 import { Annotation, Compartment, EditorState } from '@codemirror/state'
@@ -74,6 +75,7 @@ interface Props {
 
 export function Editor({ ref, exerciseMode = false, resultMessage, value, libraries, title, saveState, onTitleChange, onNew, onOpen, onIdeaBook, onSave, onChange, onRun, onStop, status, issue, output }: Props) {
   const { t } = useLanguage()
+  const analyticsSection = exerciseMode ? 'exercises' : 'playground'
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
   const runControl = useRef<HTMLButtonElement>(null)
@@ -212,7 +214,7 @@ export function Editor({ ref, exerciseMode = false, resultMessage, value, librar
         <div className="panel-heading"><span className="panel-step">01</span><h2 id="editor-title">{t("Your code")}</h2></div>
         <div className="icon-actions">
           <span className="language-tag">LOGO</span>
-          <button className="icon-button" onClick={() => setExpanded(!expanded)}
+          <button className="icon-button" onClick={() => { trackControl(analyticsSection, expanded ? 'editor-shrink' : 'editor-expand'); setExpanded(!expanded) }}
             aria-label={expanded ? t("Shrink editor") : t("Expand editor")} aria-expanded={expanded}
             title={expanded ? t("Shrink editor") : t("Expand editor")}>
             {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
@@ -246,7 +248,7 @@ export function Editor({ ref, exerciseMode = false, resultMessage, value, librar
           </button>}
           <span className="sr-only" id="file-extension-help">{t("Only the file name can be changed. The .logo extension stays the same.")}</span>
         </div>
-        <div className="icon-actions"><button className="icon-button" onClick={() => { if (editor.current) undo(editor.current) }} aria-label={t("Undo")} title={t("Undo (⌘/Ctrl Z)")}><Undo2 size={15} /></button><button ref={redoControl} className="icon-button" onClick={() => { if (editor.current) redo(editor.current) }} aria-label={t("Redo")} title={t("Redo")}><Redo2 size={15} /></button></div>
+        <div className="icon-actions"><button className="icon-button" onClick={() => { trackControl(analyticsSection, 'undo'); if (editor.current) undo(editor.current) }} aria-label={t("Undo")} title={t("Undo (⌘/Ctrl Z)")}><Undo2 size={15} /></button><button ref={redoControl} className="icon-button" onClick={() => { trackControl(analyticsSection, 'redo'); if (editor.current) redo(editor.current) }} aria-label={t("Redo")} title={t("Redo")}><Redo2 size={15} /></button></div>
       </div>
       <div className="code-editor" ref={host} onKeyDownCapture={event => {
         if (event.key === 'Escape') {

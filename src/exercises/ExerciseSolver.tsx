@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { trackEvent } from '../analytics'
 import { CommandGuide } from '../components/CommandGuide'
 import { Editor } from '../components/Editor'
 import type { EditorHandle } from '../components/Editor'
@@ -38,13 +39,16 @@ export function ExerciseSolver({ exercise, code, saveState, onChange, onMessage 
         <Editor ref={editor} exerciseMode resultMessage={result}
           value={code} title={exercise.title} libraries={[]} saveState={saveState}
           onTitleChange={() => {}} onNew={() => {}} onOpen={() => {}}
-          onSave={() => downloadBlob(new Blob([code], { type: 'text/plain;charset=utf-8' }), `${safeFilename(exercise.title)}-solution.logo`)}
-          onChange={onChange} onRun={() => runner.run(code)} onStop={runner.stop}
+          onSave={() => {
+            trackEvent('exercise-export-solution')
+            downloadBlob(new Blob([code], { type: 'text/plain;charset=utf-8' }), `${safeFilename(exercise.title)}-solution.logo`)
+          }}
+          onChange={onChange} onRun={() => { trackEvent('exercise-run'); runner.run(code) }} onStop={runner.stop}
           status={runner.status} issue={runner.issue} output={runner.output} />
         <Stage exercise={exercise} scene={runner.scene} previewScene={null} previewEnabled={false} onPreview={() => {}}
           status={runner.status} title={exercise.title} speed={runner.speed} onSpeed={runner.setSpeed}
-          onReset={runner.reset} onMessage={onMessage} />
-        <CommandGuide onInsert={example => { editor.current?.insert(example); setPanel('code') }} />
+          onReset={() => { trackEvent('exercise-reset'); runner.reset() }} onMessage={onMessage} />
+        <CommandGuide analyticsSection="exercises" onInsert={example => { editor.current?.insert(example); setPanel('code') }} />
       </div>
     </div>
   )
