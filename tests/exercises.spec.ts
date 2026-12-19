@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { starterExercises } from '../src/exercises/catalog'
+import { EXERCISE_STORAGE_KEY } from '../src/exercises/storage'
 import { exerciseSolutions } from './fixtures/exercise-solutions'
 
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Logo code editor' })
@@ -146,7 +147,7 @@ test('round trips JSON, confirms draft replacement and rejects malformed imports
   await page.getByLabel('Exercise title', { exact: true }).fill('Portable maze')
   await cell(page, 5, 5).click()
   const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export JSON', exact: true }).click()
+  await page.getByRole('button', { name: 'Export exercise', exact: true }).click()
   const download = await downloading
   expect(download.suggestedFilename()).toBe('Portable maze.exercise.json')
   const stream = await download.createReadStream()
@@ -180,7 +181,7 @@ test('preserves playground code and libraries across exercise solving and reload
   await page.locator('.exercise-card').first().click()
   await solve(page, 'fd 160')
   await expect(page.locator('.exercise-outcome')).toContainText('Flag reached!')
-  await page.getByRole('button', { name: 'Back to playground', exact: true }).click()
+  await page.getByRole('button', { name: 'Playground', exact: true }).click()
   await expect(editor(page)).toHaveText('square 23')
   await expect(page.locator('.library-list')).toContainText('shapes.logo')
   await page.reload()
@@ -203,8 +204,70 @@ test('retains a valid saved draft while the title is empty and warns when storag
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('Blocked', 'SecurityError') } })
   await page.getByLabel('Exercise title', { exact: true }).fill('Still usable')
   await expect(page.locator('.exercise-save-status')).toContainText('Browser storage is unavailable')
-  await expect(page.getByRole('button', { name: 'Export JSON', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Export exercise', exact: true })).toBeEnabled()
 })
+
+for (const relatedDraft of [true, false]) {
+  test(`deletes a saved exercise and solution while preserving other work (related draft: ${relatedDraft})`, async ({ page }) => {
+    await page.goto('/')
+    const target = { ...starterExercises[0], id: 'custom-target', title: 'Delete this maze' }
+    const other = { ...starterExercises[1], id: 'custom-other', title: 'Keep this maze' }
+    const initial = {
+      version: 1, exercises: [target, other], draft: relatedDraft ? target : other,
+      attempts: { [target.id]: 'fd 160', [other.id]: 'bk 120' },
+    }
+    await page.evaluate(({ key, initial }) => localStorage.setItem(key, JSON.stringify(initial)), { key: EXERCISE_STORAGE_KEY, initial })
+    await page.getByRole('button', { name: 'Exercises', exact: true }).click()
+    const card = page.locator('.custom-exercise').filter({ hasText: target.title })
+    await card.getByRole('button', { name: 'Delete exercise', exact: true }).click()
+    await expect(page.getByRole('dialog')).toContainText(target.title)
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(card).toBeVisible()
+    await card.getByRole('button', { name: 'Delete exercise', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete exercise', exact: true }).click()
+    await expect(card).toHaveCount(0)
+    await expect(page.locator('.exercise-card')).toHaveCount(starterExercises.length)
+    await page.reload()
+    await page.getByRole('button', { name: 'Exercises', exact: true }).click()
+    await expect(page.locator('.custom-exercise')).toHaveCount(1)
+    await expect(page.locator('.custom-exercise')).toContainText(other.title)
+    await expect(page.locator('.draft-banner')).toHaveCount(relatedDraft ? 0 : 1)
+    const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), EXERCISE_STORAGE_KEY)
+    expect(stored.exercises).toEqual([other])
+    expect(stored.draft).toEqual(relatedDraft ? null : other)
+    expect(stored.attempts).toEqual({ [other.id]: 'bk 120' })
+  })
+}
+
+for (const view of ['list', 'builder']) for (const saved of [true, false]) {
+  test(`deletes a draft from the ${view} without deleting saved exercises (saved: ${saved})`, async ({ page }) => {
+    await page.goto('/')
+    const draft = { ...starterExercises[0], id: 'draft-target', title: 'Draft to delete' }
+    const other = { ...starterExercises[1], id: 'custom-other', title: 'Keep this maze' }
+    const initial = {
+      version: 1, exercises: saved ? [draft, other] : [other], draft,
+      attempts: { [draft.id]: 'fd 160', [other.id]: 'bk 120' },
+    }
+    await page.evaluate(({ key, initial }) => localStorage.setItem(key, JSON.stringify(initial)), { key: EXERCISE_STORAGE_KEY, initial })
+    await page.getByRole('button', { name: 'Exercises', exact: true }).click()
+    if (view === 'builder') await page.getByRole('button', { name: 'Continue editing', exact: true }).click()
+    await page.getByRole('button', { name: 'Delete draft', exact: true }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Delete draft', exact: true })).toBeFocused()
+    await page.getByRole('button', { name: 'Delete draft', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete draft', exact: true }).click()
+    await expect(page.locator('.draft-banner')).toHaveCount(0)
+    await page.reload()
+    await page.getByRole('button', { name: 'Exercises', exact: true }).click()
+    await expect(page.locator('.draft-banner')).toHaveCount(0)
+    await expect(page.locator('.custom-exercise')).toHaveCount(initial.exercises.length)
+    const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), EXERCISE_STORAGE_KEY)
+    expect(stored.draft).toBeNull()
+    expect(stored.exercises).toEqual(initial.exercises)
+    expect(stored.attempts).toEqual(saved ? initial.attempts : { [other.id]: 'bk 120' })
+  })
+}
 
 test('switches builder language after resizing without losing the draft', async ({ page }) => {
   await exercises(page)
@@ -216,4 +279,6 @@ test('switches builder language after resizing without losing the draft', async 
   await expect(page.getByRole('heading', { name: 'Σχεδίασε μια άσκηση' })).toBeVisible()
   await expect(page.getByLabel('Τίτλος άσκησης', { exact: true })).toHaveValue('Language-safe maze')
   await expect(page.getByTestId('obstacle-5-5')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Εξαγωγή άσκησης', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Επιστροφή στο εργαστήρι', exact: true })).toHaveCount(0)
 })

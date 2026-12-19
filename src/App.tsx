@@ -214,7 +214,7 @@ export default function App() {
           <div className="hero-note"><span className="note-sparkle">✳</span><span>{t("No right answers.")}<br />{t("Just your next idea.")}</span></div>
         </section>
 
-        {exerciseMode ? <Exercises onMessage={setMessage} onPlayground={showPlayground} /> : <>
+        {exerciseMode ? <Exercises onMessage={setMessage} /> : <>
         <input type="file" ref={input} onChange={importFile} accept=".logo,.txt,text/plain" hidden aria-label={t("Logo file")} />
         <section className="library-bar" id="playground" aria-label={t("Logo libraries")}>
           <div className="library-heading">

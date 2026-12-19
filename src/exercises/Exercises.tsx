@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { ArrowLeft, Download, Flag, Pencil, Plus, Upload } from 'lucide-react'
+import { ArrowLeft, Download, Flag, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { Dialog } from '../components/Dialog'
 import { useLanguage } from '../i18n'
 import { downloadBlob, safeFilename } from '../logo/render'
@@ -14,7 +14,7 @@ import type { Exercise } from './model'
 import { loadExercises, saveExercises } from './storage'
 import type { ExerciseWorkspace } from './storage'
 
-interface Props { onMessage(message: string): void; onPlayground(): void }
+interface Props { onMessage(message: string): void }
 type View = { kind: 'list' } | { kind: 'builder' } | { kind: 'solve'; exercise: Exercise; testing: boolean }
 
 function persistenceSnapshot(workspace: ExerciseWorkspace): ExerciseWorkspace {
@@ -22,13 +22,14 @@ function persistenceSnapshot(workspace: ExerciseWorkspace): ExerciseWorkspace {
     ? { ...workspace, draft: { ...workspace.draft, title: 'My exercise' } } : workspace
 }
 
-export function Exercises({ onMessage, onPlayground }: Props) {
+export function Exercises({ onMessage }: Props) {
   const { t } = useLanguage()
   const [workspace, setWorkspace] = useState<ExerciseWorkspace>(loadExercises)
   const [view, setView] = useState<View>({ kind: 'list' })
   const [saveState, setSaveState] = useState<'saving' | 'saved' | 'unavailable'>('saving')
   const [history, setHistory] = useState<BoardHistory>({ past: [], future: [] })
   const [pending, setPending] = useState<Exercise | null>(null)
+  const [pendingDeletion, setPendingDeletion] = useState<{ kind: 'draft' | 'exercise'; exercise: Exercise } | null>(null)
   const [error, setError] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
   const importVersion = useRef(0)
@@ -91,6 +92,24 @@ export function Exercises({ onMessage, onPlayground }: Props) {
     onMessage(t(saved ? 'Exercise saved in this browser. Export JSON for a backup.'
       : 'Browser storage is unavailable. Export JSON and save your code before leaving.'))
   }
+  const deleteExercise = () => {
+    if (!pendingDeletion) return
+    const { kind, exercise } = pendingDeletion
+    const current = latest.current
+    const exercises = kind === 'exercise' ? current.exercises.filter(item => item.id !== exercise.id) : current.exercises
+    const removesDraft = current.draft?.id === exercise.id
+    const draft = removesDraft ? null : current.draft
+    const attempts = { ...current.attempts }
+    if (!exercises.some(item => item.id === exercise.id)) delete attempts[exercise.id]
+    const next = { ...current, exercises, draft, attempts }
+    importVersion.current++
+    if (removesDraft) setHistory({ past: [], future: [] })
+    updateWorkspace(next)
+    setSaveState(saveExercises(persistenceSnapshot(next)) ? 'saved' : 'unavailable')
+    setPendingDeletion(null)
+    setError('')
+    setView({ kind: 'list' })
+  }
   const importExercise = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -120,9 +139,9 @@ export function Exercises({ onMessage, onPlayground }: Props) {
           <p>{t('Give your turtle directions. Find a route. Reach the flag.')}</p></div>
         <div className="exercise-actions">
           {view.kind !== 'list' && <button className="text-button" onClick={() => setView({ kind: 'list' })}><ArrowLeft size={15} />{t('All exercises')}</button>}
-          <button className="text-button" onClick={onPlayground}>{t('Back to playground')}</button>
           <button className="text-button" onClick={() => fileInput.current?.click()}><Upload size={15} />{t('Import exercise')}</button>
-          {active && <button className="text-button" onClick={exportExercise} disabled={!isExercise(active)}><Download size={15} />{t('Export JSON')}</button>}
+          {active && <button className="text-button" onClick={exportExercise} disabled={!isExercise(active)}><Download size={15} />{t('Export exercise')}</button>}
+          {view.kind === 'builder' && workspace.draft && <button className="text-button" onClick={() => setPendingDeletion({ kind: 'draft', exercise: workspace.draft! })}><Trash2 size={15} />{t('Delete draft')}</button>}
           <button className="primary-button" onClick={() => replaceDraft({ ...blankExercise(), title: t('My exercise') })}><Plus size={15} />{t('Create exercise')}</button>
         </div>
       </header>
@@ -132,7 +151,10 @@ export function Exercises({ onMessage, onPlayground }: Props) {
       {error && <p className="library-import-error" role="alert">{error}</p>}
       {view.kind === 'list' && <>
         {workspace.draft && <div className="draft-banner"><span>{t('Your exercise draft')}: {workspace.draft.title}</span>
-          <button className="text-button" onClick={() => setView({ kind: 'builder' })}><Pencil size={15} />{t('Continue editing')}</button></div>}
+          <div className="exercise-actions">
+            <button className="text-button" onClick={() => setView({ kind: 'builder' })}><Pencil size={15} />{t('Continue editing')}</button>
+            <button className="text-button" onClick={() => setPendingDeletion({ kind: 'draft', exercise: workspace.draft! })}><Trash2 size={15} />{t('Delete draft')}</button>
+          </div></div>}
         <h3>{t('Start with a challenge')}</h3>
         <div className="exercise-cards">{starterExercises.map((exercise, index) =>
           <button key={exercise.id} className="exercise-card" onClick={() => setView({ kind: 'solve', exercise, testing: false })}>
@@ -151,6 +173,7 @@ export function Exercises({ onMessage, onPlayground }: Props) {
                   if (workspace.draft && JSON.stringify(workspace.draft) !== JSON.stringify(exercise)) setPending(exercise)
                   else beginDraft(exercise)
                 }}><Pencil size={15} />{t('Edit exercise')}</button>
+                <button className="text-button" onClick={() => setPendingDeletion({ kind: 'exercise', exercise })}><Trash2 size={15} />{t('Delete exercise')}</button>
               </div>
             </article>)}</div>
         </>}
@@ -182,6 +205,16 @@ export function Exercises({ onMessage, onPlayground }: Props) {
         <div className="replace-actions">
           <button className="primary-button" onClick={() => { beginDraft(pending); setPending(null) }}>{t('Replace draft')}</button>
           <button className="text-button" onClick={() => setPending(null)}>{t('Keep editing')}</button>
+        </div>
+      </Dialog>}
+      {pendingDeletion && <Dialog title={t(pendingDeletion.kind === 'draft' ? 'Delete your exercise draft?' : 'Delete this exercise?')} onClose={() => setPendingDeletion(null)}>
+        <p className="dialog-intro">{pendingDeletion.exercise.title}</p>
+        <p className="dialog-intro">{t(pendingDeletion.kind === 'draft'
+          ? 'Your draft will be deleted. Saved exercises are not removed. This cannot be undone.'
+          : 'This exercise, its draft, and its saved solution will be deleted from this browser. This cannot be undone.')}</p>
+        <div className="replace-actions">
+          <button className="primary-button" onClick={deleteExercise}>{t(pendingDeletion.kind === 'draft' ? 'Delete draft' : 'Delete exercise')}</button>
+          <button className="text-button" onClick={() => setPendingDeletion(null)}>{t('Cancel')}</button>
         </div>
       </Dialog>}
     </section>
