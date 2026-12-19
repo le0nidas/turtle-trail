@@ -73,6 +73,7 @@ main { max-width: 1600px; margin: 0 auto; padding: 0 3.6%; }
 .library-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; }
 .library-heading > span, .library-bar > p { font-size: 11px; line-height: 1.7; color: #52664f; }
 .library-heading .text-button { color: #385f40; }
+.library-heading .library-browse-button { margin-left: auto; }
 .library-list { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 6px 0; padding: 0; }
 .library-list li { display: flex; align-items: center; min-width: 0; max-width: 100%; border: 1px solid #d7dfd0; border-radius: 5px; padding-left: 8px; background: #f4f6ee; }
 .library-list li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: #38513f; }
@@ -149,7 +150,7 @@ main { max-width: 1600px; margin: 0 auto; padding: 0 3.6%; }
 .stop-button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 43px; padding: 0 12px; border: 1px solid #dfe5d8; border-radius: 6px; font-size: 10px; }
 .stop-button:not(:disabled):hover { background: #f8e9df; color: #9d552d; border-color: #e5c8b3; }
 .keyboard-hint { padding: 2px 15px 0; color: #8d9686; font-size: 8px; text-align: center; line-height: 1.8; }
-.editor-file-actions { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 0 12px 6px; }
+.editor-file-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; padding: 0 12px 6px; }
 .editor-file-actions .text-button { min-height: 32px; font-size: 11px; }
 kbd { font-family: inherit; font-size: inherit; }
 .stage-panel { display: flex; flex-direction: column; background: white; }

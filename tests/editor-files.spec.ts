@@ -16,8 +16,36 @@ test('keeps all file controls inside the editor without the project toolbar', as
   await expect(page.locator('.editor-position').getByRole('button', { name: 'Save code', exact: true })).toBeVisible()
   await expect(page.locator('.editor-file-actions').getByRole('button', { name: 'New', exact: true })).toBeVisible()
   await expect(page.locator('.editor-file-actions').getByRole('button', { name: 'Open Logo file', exact: true })).toBeVisible()
+  await expect(page.locator('.editor-file-actions').getByRole('button', { name: 'Idea book', exact: true })).toBeVisible()
   await expect(page.getByText('Make a little magic', { exact: true })).toHaveCount(0)
   await expect(page.locator('.editor-file-bar .save-indicator')).toHaveText('')
+})
+
+test('limits top navigation to pages and keeps playground tools in their own panels', async ({ page }) => {
+  for (const locale of ['en', 'el']) {
+    await page.locator('.language-picker select').selectOption(locale)
+    const labels = locale === 'en'
+      ? { pages: ['Playground', 'Exercises'], ideas: 'Idea book', libraries: 'Libraries' }
+      : { pages: ['Εργαστήρι', 'Ασκήσεις'], ideas: 'Βιβλίο ιδεών', libraries: 'Βιβλιοθήκες' }
+    const navigation = page.locator('.main-nav')
+    await expect(navigation.getByRole('button')).toHaveText(labels.pages)
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(page.locator('.editor-file-actions').getByRole('button', { name: labels.ideas, exact: true })).toBeVisible()
+      const libraries = page.locator('.library-heading').getByRole('button', { name: labels.libraries, exact: true })
+      await expect(libraries).toBeVisible()
+      const row = await page.locator('.library-heading').boundingBox()
+      const button = await libraries.boundingBox()
+      expect(Math.abs(row!.x + row!.width - button!.x - button!.width)).toBeLessThan(1)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
+    }
+    await navigation.getByRole('button', { name: labels.pages[1], exact: true }).click()
+    await expect(navigation.getByRole('button')).toHaveText(labels.pages)
+    await expect(page.getByRole('button', { name: labels.ideas, exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: labels.libraries, exact: true })).toHaveCount(0)
+    await navigation.getByRole('button', { name: labels.pages[0], exact: true }).click()
+    await expect(page.locator('.editor-file-actions').getByRole('button', { name: labels.ideas, exact: true })).toBeVisible()
+  }
 })
 
 test('edits only the basename, preserves the suffix, and downloads using the new name', async ({ page }) => {
@@ -118,6 +146,7 @@ test('keeps filename suffix and file actions available in narrow Greek layouts',
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false)
     await expect(page.getByRole('button', { name: 'Νέο', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Άνοιγμα αρχείου Logo', exact: true })).toBeVisible()
+    await expect(page.locator('.editor-file-actions').getByRole('button', { name: 'Βιβλίο ιδεών', exact: true })).toBeVisible()
     await expect(page.locator('.editor-position').getByRole('button', { name: 'Αποθήκευση κώδικα', exact: true })).toBeVisible()
   }
 })

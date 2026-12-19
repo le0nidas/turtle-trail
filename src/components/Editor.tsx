@@ -7,7 +7,7 @@ import { bracketMatching, HighlightStyle, indentOnInput, StreamLanguage, syntaxH
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory, redo, undo } from '@codemirror/commands'
 import { tags } from '@lezer/highlight'
-import { ArrowDownToLine, ArrowRight, Check, CircleAlert, CornerDownLeft, FilePlus2, FolderOpen, LoaderCircle, Maximize2, Minimize2, Play, Redo2, ShieldCheck, Square, Undo2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, BookOpen, Check, CircleAlert, CornerDownLeft, FilePlus2, FolderOpen, LoaderCircle, Maximize2, Minimize2, Play, Redo2, ShieldCheck, Square, Undo2 } from 'lucide-react'
 import { supportedNames } from '../logo/catalog'
 import { completeLogo } from '../logo/completions'
 import { MAX_SOURCE_LENGTH } from '../logo/protocol'
@@ -62,6 +62,7 @@ interface Props {
   onTitleChange(title: string): void
   onNew(): void
   onOpen(): void
+  onIdeaBook?(opener: HTMLButtonElement): void
   onSave(): void
   onChange(value: string, newlineAdded?: boolean): void
   onRun(): void
@@ -71,7 +72,7 @@ interface Props {
   output: string
 }
 
-export function Editor({ ref, exerciseMode = false, resultMessage, value, libraries, title, saveState, onTitleChange, onNew, onOpen, onSave, onChange, onRun, onStop, status, issue, output }: Props) {
+export function Editor({ ref, exerciseMode = false, resultMessage, value, libraries, title, saveState, onTitleChange, onNew, onOpen, onIdeaBook, onSave, onChange, onRun, onStop, status, issue, output }: Props) {
   const { t } = useLanguage()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -272,6 +273,7 @@ export function Editor({ ref, exerciseMode = false, resultMessage, value, librar
       {!exerciseMode && <div className="editor-file-actions">
         <button className="text-button" onClick={event => { event.currentTarget.focus(); onNew() }}><FilePlus2 size={14} />{t("New")}</button>
         <button className="text-button" onClick={event => { event.currentTarget.focus(); onOpen() }} aria-label={t("Open Logo file")}><FolderOpen size={14} />{t("Open")}</button>
+        {onIdeaBook && <button className="text-button" onClick={event => onIdeaBook(event.currentTarget)}><BookOpen size={14} />{t("Idea book")}</button>}
       </div>}
     </section>
   )

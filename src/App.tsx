@@ -1,7 +1,7 @@
 import { useLanguage } from './i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { ArrowRight, BookOpen, Check, CircleHelp, Flag, Heart, LibraryBig, LockKeyhole, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
+import { ArrowRight, Check, CircleHelp, Flag, Heart, LibraryBig, LockKeyhole, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
 import { CommandGuide } from './components/CommandGuide'
 import { Dialog } from './components/Dialog'
 import { Editor } from './components/Editor'
@@ -196,8 +196,6 @@ export default function App() {
             clearPreview()
             setExerciseMode(true)
           }}><Flag size={16} />{t('Exercises')}</button>
-          <button onClick={event => openDialog('examples', event.currentTarget)}><BookOpen size={16} />{t("Idea book")}</button>
-          <button onClick={event => openDialog('libraries', event.currentTarget)}><LibraryBig size={16} />{t("Libraries")}</button>
         </nav>
         <div className="header-actions">
           <label className="language-picker"><span className="sr-only">{t('Language')}</span><select aria-label={t('Language')} value={locale} onChange={event => setLocale(event.target.value === 'el' ? 'el' : 'en')}><option value="en" lang="en">English</option><option value="el" lang="el">Ελληνικά</option></select></label>
@@ -221,6 +219,7 @@ export default function App() {
             <button className="text-button" onClick={() => libraryInput.current?.click()}><Upload size={15} />{t("Import library")}</button>
             <span>{t("Import .logo functions without changing your code.")}</span>
             <input type="file" ref={libraryInput} onChange={importLibraries} accept=".logo,.txt,text/plain" multiple hidden aria-label={t("Logo library files")} />
+            <button className="text-button library-browse-button" onClick={event => openDialog('libraries', event.currentTarget)}><LibraryBig size={16} />{t("Libraries")}</button>
           </div>
           {libraries.length > 0 && <ul className="library-list">{libraries.map(library =>
             <li key={library.name}><span title={library.name}>{library.name}</span><button className="icon-button" onClick={() => removeLibrary(library.name)} aria-label={t('Remove library {name}', { name: library.name })}><X size={14} /></button></li>,
@@ -234,6 +233,7 @@ export default function App() {
             onTitleChange={value => { setTitle(value); setSaveState('saving') }}
             onNew={() => requestProject({ title: 'my-drawing', code: t("; What will your turtle make today?\n\n") })}
             onOpen={() => input.current?.click()} onSave={exportCode}
+            onIdeaBook={opener => openDialog('examples', opener)}
             onChange={updateCode} onRun={runCode} onStop={stop} status={status} issue={issue} output={output} />
           <Stage scene={scene} previewScene={previewScene} previewEnabled={previewEnabled} onPreview={() => togglePreview(code, libraries)}
             status={status} title={title} speed={speed} onSpeed={setSpeed} onReset={reset} onMessage={setMessage} />

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Logo code editor' })
-const menu = (page: Page) => page.locator('.site-header').getByRole('button', { name: 'Libraries', exact: true })
+const menu = (page: Page) => page.locator('.library-heading').getByRole('button', { name: 'Libraries', exact: true })
 const importShapes = (page: Page) => page.getByRole('button', { name: 'Import shapes.logo', exact: true })
 const imported = (page: Page) => page.getByRole('button', { name: 'Imported', exact: true })
 const run = async (page: Page) => {
@@ -137,7 +137,7 @@ test('asks before replacing an attached library with the same filename', async (
 
 test('keeps the ready-library menu localized, accessible, and usable at narrow widths', async ({ page }) => {
   await page.getByLabel('Language', { exact: true }).selectOption('el')
-  const open = page.locator('.site-header').getByRole('button', { name: 'Βιβλιοθήκες', exact: true })
+  const open = page.locator('.library-heading').getByRole('button', { name: 'Βιβλιοθήκες', exact: true })
   await open.click()
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Έτοιμες βιβλιοθήκες')
   await expect(page.getByRole('heading', { name: 'Σχήματα', exact: true })).toBeVisible()

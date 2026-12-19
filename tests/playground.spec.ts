@@ -300,7 +300,7 @@ test('downloads a PNG with a centered grey credit but no grid, turtle, or distan
   expect(Math.abs((credit.left + credit.right) / 2 - 640)).toBeLessThan(4)
 })
 
-test('keeps all examples in the header menu without the inspiration gallery', async ({ page }) => {
+test('keeps all examples beside editor file actions without the inspiration gallery', async ({ page }) => {
   for (const [locale, name] of [['en', 'Idea book'], ['el', 'Βιβλίο ιδεών']]) {
     await page.locator('.language-picker select').selectOption(locale)
     for (const width of [1280, 390]) {
@@ -310,7 +310,7 @@ test('keeps all examples in the header menu without the inspiration gallery', as
       await expect(page.locator('.playground-footnote')).toHaveText(locale === 'en'
         ? 'Just you, your turtle, and your ideas.' : 'Μόνο εσύ, η χελώνα σου και οι ιδέες σου.')
       await expect(page.locator('.playground-footnote')).toBeVisible()
-      const menu = page.locator('.site-header').getByRole('button', { name, exact: true })
+      const menu = page.locator('.editor-file-actions').getByRole('button', { name, exact: true })
       await menu.click()
       await expect(page.getByRole('dialog')).toBeVisible()
       await expect(page.locator('.example-option')).toHaveCount(6)
