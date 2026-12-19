@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { starterExercises } from '../src/exercises/catalog'
+import { exerciseSolutions } from './fixtures/exercise-solutions'
 
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Logo code editor' })
 const cell = (page: Page, col: number, row: number) => page.locator(`[data-cell="${col}-${row}"]`)
@@ -21,11 +22,11 @@ async function keyboardPlace(page: Page, col: number, row: number) {
 
 test('solves all introductory exercises and distinguishes incomplete programs', async ({ page }) => {
   await exercises(page)
-  const solutions = ['fd 160', 'fd 120 rt 90 fd 160', 'fd 80 rt 90 fd 240 rt 90 fd 80', 'repeat 3 [fd 80 rt 90 fd 80 lt 90]']
-  for (let index = 0; index < solutions.length; index++) {
+  await expect(page.locator('.exercise-card')).toHaveCount(exerciseSolutions.length)
+  for (let index = 0; index < exerciseSolutions.length; index++) {
     await page.locator('.exercise-card').nth(index).click()
     await expect(page.getByRole('button', { name: 'Toggle drawing preview' })).toHaveCount(0)
-    await solve(page, solutions[index])
+    await solve(page, exerciseSolutions[index][1])
     await expect(page.locator('.exercise-outcome')).toContainText('Flag reached! Exercise complete.')
     await page.getByRole('button', { name: 'Reset', exact: true }).click()
     await expect(page.getByTestId('stage')).toHaveAttribute('data-segments', '0')
@@ -33,7 +34,7 @@ test('solves all introductory exercises and distinguishes incomplete programs', 
     await page.getByRole('button', { name: 'All exercises', exact: true }).click()
   }
   await page.locator('.exercise-card').first().click()
-  await solve(page, 'fd 240')
+  await solve(page, 'fd 80')
   await expect(page.locator('.exercise-outcome')).toContainText('Not at the flag yet')
 })
 
@@ -52,17 +53,22 @@ for (const locale of ['en', 'el']) for (const view of ['list', 'builder', 'solve
 
 test('blocks wall, obstacle and boundary crossings including pen-up movement', async ({ page }) => {
   await exercises(page)
-  await page.locator('.exercise-card').nth(1).click()
-  await solve(page, 'pu fd 160')
+  const board = {
+    ...starterExercises[0], id: 'collision-fixture', title: 'Collision fixture',
+    start: { col: 4, row: 11 }, finish: { col: 8, row: 8 },
+    obstacles: [{ col: 4, row: 9 }],
+    walls: [{ col: 6, row: 11, orientation: 'vertical' }],
+  }
+  await page.getByLabel('Exercise JSON file', { exact: true }).setInputFiles({
+    name: 'collision.exercise.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(board)),
+  })
+  await page.getByRole('button', { name: 'Test exercise', exact: true }).click()
+  await solve(page, 'pu rt 90 fd 160')
   await expect(page.getByRole('alert')).toContainText('A wall is blocking the turtle.')
   await expect(page.getByTestId('turtle-y')).toHaveText('-140')
-  await page.getByRole('button', { name: 'All exercises', exact: true }).click()
-  await page.locator('.exercise-card').first().click()
-  await solve(page, 'fd 1000')
+  await solve(page, 'pu bk 1000')
   await expect(page.getByRole('alert')).toContainText('edge of the exercise')
-  await page.getByRole('button', { name: 'All exercises', exact: true }).click()
-  await page.locator('.exercise-card').nth(2).click()
-  await solve(page, 'pu rt 90 fd 240')
+  await solve(page, 'pu fd 160')
   await expect(page.getByRole('alert')).toContainText('An obstacle is blocking the turtle.')
   await expect(page.getByTestId('turtle-x')).toHaveText('-140')
   await expect(page.getByTestId('stage')).toHaveAttribute('data-segments', '0')

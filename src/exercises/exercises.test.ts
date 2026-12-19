@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { atFinish, blankExercise, cellCenter, exerciseScene, isExercise, parseExercise, worldCell } from './model'
+import { atFinish, blankExercise, cellCenter, cellKey, exerciseScene, isExercise, parseExercise, sameCell, worldCell } from './model'
 import type { Exercise } from './model'
 import { collision } from './geometry'
 import { starterExercises } from './catalog'
@@ -8,8 +8,16 @@ import { createRuntime, friendlyError } from '../logo/runtime'
 import type { TurtleFrame } from '../logo/protocol'
 import { edgeWall, placePiece } from './edit'
 import { greek } from '../translations'
+import { exerciseSolutions } from '../../tests/fixtures/exercise-solutions'
 
-function setup(exercise: Exercise = starterExercises[0]) {
+// Keep engine tests independent of the constraints in the lesson collection.
+const openExercise: Exercise = {
+  version: 1, id: 'engine-fixture', title: 'Engine fixture', instructions: '',
+  start: { col: 7, row: 12 }, heading: 0, finish: { col: 7, row: 8 },
+  obstacles: [], walls: [],
+}
+
+function setup(exercise: Exercise = openExercise) {
   const frames: TurtleFrame[] = []
   return { ...createRuntime({ exercise, onFrame: frame => frames.push(frame), onOutput() {} }), frames }
 }
@@ -17,6 +25,30 @@ function setup(exercise: Exercise = starterExercises[0]) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('exercise definitions', () => {
+  it('replaces the demos with a complete, uniquely identified learning series', () => {
+    expect(starterExercises.map(exercise => exercise.id)).toEqual(exerciseSolutions.map(([id]) => id))
+    expect(new Set(starterExercises.map(exercise => exercise.id)).size).toBe(10)
+    expect(starterExercises.every(exercise => exercise.walls.length > 0)).toBe(true)
+  })
+
+  it.each(starterExercises)('encloses $id in a single, non-branching route to the flag', exercise => {
+    const visited = new Set<string>()
+    const pending = [exercise.start]
+    while (pending.length) {
+      const current = pending.pop()!
+      if (visited.has(cellKey(current))) continue
+      visited.add(cellKey(current))
+      const neighbors = [[0, -1], [1, 0], [0, 1], [-1, 0]]
+        .map(([dc, dr]) => ({ col: current.col + dc, row: current.row + dr }))
+        .filter(next => !collision(exercise, cellCenter(current), cellCenter(next)))
+      const endpoint = sameCell(current, exercise.start) || sameCell(current, exercise.finish)
+      expect(neighbors, `open edges at ${cellKey(current)}`).toHaveLength(endpoint ? 1 : 2)
+      pending.push(...neighbors.filter(next => !visited.has(cellKey(next))))
+    }
+    expect(visited.has(cellKey(exercise.finish))).toBe(true)
+    expect(visited.size).toBeLessThan(40)
+  })
+
   it('translates the starter collection', () => {
     for (const exercise of starterExercises) {
       expect(Object.hasOwn(greek, exercise.title)).toBe(true)
@@ -104,26 +136,42 @@ describe('exercise geometry', () => {
     expect(collision(exercise, cellCenter(exercise.start), cellCenter(exercise.start))).toBeNull()
   })
   it('reports the first barrier rather than the first type checked', () => {
-    const board = starterExercises[2]
+    const board: Exercise = {
+      ...openExercise, start: { col: 4, row: 10 }, finish: { col: 10, row: 10 },
+      obstacles: [{ col: 7, row: 10 }],
+      walls: [{ col: 9, row: 10, orientation: 'vertical' }],
+    }
     expect(collision(board, cellCenter(board.start), cellCenter(board.finish))).toBe('obstacle')
     expect(collision(board, cellCenter(board.start), { x: 1000, y: cellCenter(board.start).y })).toBe('obstacle')
   })
 })
 
 describe('exercise runtime', () => {
-  it.each([
-    ['forward 160', 0],
-    ['fd 120 rt 90 fd 160', 1],
-    ['fd 80 rt 90 fd 240 rt 90 fd 80', 2],
-    ['repeat 3 [fd 80 rt 90 fd 80 lt 90]', 3],
-  ])('solves starter %s', async (solution, index) => {
-    const runtime = setup(starterExercises[index])
+  it.each(exerciseSolutions)('solves %s with its lesson commands', async (id, solution) => {
+    const exercise = starterExercises.find(exercise => exercise.id === id)!
+    const runtime = setup(exercise)
     await runtime.run(solution)
-    expect(atFinish(starterExercises[index], runtime.turtle.state)).toBe(true)
+    expect(atFinish(exercise, runtime.turtle.state)).toBe(true)
+  })
+
+  it.each(starterExercises.filter(exercise => !['corridor-forward', 'corridor-back'].includes(exercise.id)))(
+    'blocks a direct shortcut to the flag in $id', async exercise => {
+      const runtime = setup(exercise)
+      const finish = cellCenter(exercise.finish)
+      await expect(runtime.run(`setxy ${finish.x} ${finish.y}`)).rejects.toThrow('wall')
+      expect(runtime.turtle.position).toEqual(Object.values(cellCenter(exercise.start)))
+    },
+  )
+
+  it('blocks leaving the first corridor, even with the pen up', async () => {
+    for (const source of ['fd 200', 'bk 40', 'rt 90 fd 40', 'pu rt 90 fd 40']) {
+      const runtime = setup(starterExercises[0])
+      await expect(runtime.run(source)).rejects.toThrow('wall')
+    }
   })
 
   it.each(['fd 160', 'pu fd 160', 'setxy -20 -20', 'seth 180 bk 160'])('blocks long movement through a wall: %s', async source => {
-    const exercise: Exercise = { ...starterExercises[0], walls: [{ col: 7, row: 10, orientation: 'horizontal' }] }
+    const exercise: Exercise = { ...openExercise, walls: [{ col: 7, row: 10, orientation: 'horizontal' }] }
     const runtime = setup(exercise)
     await expect(runtime.run(source)).rejects.toThrow('wall')
     expect(runtime.turtle.position).toEqual([-20, -180])
@@ -137,7 +185,7 @@ describe('exercise runtime', () => {
   })
 
   it('uses the exercise start and heading for home and clearscreen', async () => {
-    const runtime = setup({ ...starterExercises[0], heading: 90 })
+    const runtime = setup({ ...openExercise, heading: 90 })
     await runtime.run('fd 40 rt 90 home')
     expect(runtime.turtle.state).toMatchObject({ x: -20, y: -180, heading: 90 })
     await runtime.run('fd 40 rt 90 cs')
@@ -146,7 +194,7 @@ describe('exercise runtime', () => {
   })
 
   it('checks the home path and keeps obstacles after clearscreen', async () => {
-    const exercise: Exercise = { ...starterExercises[0], obstacles: [{ col: 8, row: 12 }] }
+    const exercise: Exercise = { ...openExercise, obstacles: [{ col: 8, row: 12 }] }
     const runtime = setup(exercise)
     await runtime.run('fd 80 rt 90 fd 80 rt 90 fd 80')
     await expect(runtime.run('home')).rejects.toThrow('obstacle')
