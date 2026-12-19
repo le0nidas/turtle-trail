@@ -235,7 +235,7 @@ export const greek: Record<string, string> = {
   'for your artwork.': 'για τη ζωγραφιά σου.',
   'There’s no wrong way to be curious.': 'Δεν υπάρχει λάθος τρόπος να είσαι περίεργος.',
   'Let’s make something': 'Ας φτιάξουμε κάτι',
-  'No accounts, ads, analytics, or third-party scripts. Your programs run on your own computer, inside your browser.': 'Χωρίς λογαριασμούς, διαφημίσεις, αναλυτικά στοιχεία ή εξωτερικά script. Τα προγράμματά σου εκτελούνται στον δικό σου υπολογιστή, μέσα στον περιηγητή.',
+  'No accounts or ads. We use GoatCounter, a third-party, cookie-free analytics service, to measure site visits. Your programs run on your own computer, inside your browser.': 'Χωρίς λογαριασμούς ή διαφημίσεις. Χρησιμοποιούμε το GoatCounter, μια εξωτερική υπηρεσία στατιστικών χωρίς cookies, για να μετράμε τις επισκέψεις στον ιστότοπο. Τα προγράμματά σου εκτελούνται στον δικό σου υπολογιστή, μέσα στον περιηγητή.',
   'Your ideas stay yours': 'Οι ιδέες σου παραμένουν δικές σου',
   'The current code, project name, and language preference are saved only in this browser on this device. Other people using the same browser profile can see them. Clearing browser data can remove them.': 'Ο κώδικας, το όνομα του έργου και η επιλογή γλώσσας αποθηκεύονται μόνο σε αυτόν τον περιηγητή, σε αυτή τη συσκευή. Όποιος χρησιμοποιεί το ίδιο προφίλ περιηγητή μπορεί να τα δει. Η διαγραφή των δεδομένων του περιηγητή μπορεί να τα αφαιρέσει.',
   'Take a copy with you': 'Πάρε ένα αντίγραφο μαζί σου',

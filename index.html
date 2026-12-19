@@ -5,12 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f7f6f2" />
     <meta name="description" content="A little code. A lot of possibility. Learn Logo and make something wonderful with Turtle Trail." />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ws://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at/count.js; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://turtle-trail.goatcounter.com/count; connect-src 'self' ws://127.0.0.1:* https://turtle-trail.goatcounter.com/count; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>Turtle Trail — Make your own little masterpiece</title>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script
+      data-goatcounter="https://turtle-trail.goatcounter.com/count"
+      async
+      src="https://gc.zgo.at/count.js">
+    </script>
   </body>
 </html>

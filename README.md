@@ -78,7 +78,7 @@ Use the remove button beside a library to detach it, or import the same filename
 
 ## Your ideas stay on your device
 
-The app has no accounts, ads, analytics, or third-party runtime scripts. Your programs execute in your browser; opening or saving a program does not upload it.
+The app has no accounts or ads. It uses GoatCounter, a third-party, cookie-free analytics service, to measure site visits. Your programs execute in your browser; opening or saving a program does not upload it.
 
 The current code, attached libraries, project name, and language preference are stored in your browser on this device. They are **not synced or backed up**: anyone using the same browser profile can see them, and clearing browser data can remove them. Use **Save code** to keep a `.logo` backup or move your work to another computer.
 
