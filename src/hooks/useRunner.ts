@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { applyFrames, initialScene, MAX_COMPUTE_MS, MAX_RUN_MS } from '../logo/protocol'
+import { applyFrames, MAX_COMPUTE_MS, MAX_RUN_MS } from '../logo/protocol'
 import type { LogoIssue, Scene, TurtleFrame, WorkerOutput } from '../logo/protocol'
 import type { LogoLibrary } from '../logo/libraries'
+import { exerciseScene } from '../exercises/model'
+import type { Exercise } from '../exercises/model'
 
 export type RunStatus = 'ready' | 'running' | 'done' | 'stopped' | 'error'
 interface Session {
@@ -12,8 +14,8 @@ interface Session {
   watchdog?: ReturnType<typeof setTimeout>
 }
 
-export function useRunner() {
-  const [scene, setScene] = useState<Scene>(initialScene)
+export function useRunner(exercise?: Exercise) {
+  const [scene, setScene] = useState<Scene>(() => exerciseScene(exercise))
   const [status, setStatus] = useState<RunStatus>('ready')
   const [issue, setIssue] = useState<LogoIssue | null>(null)
   const [output, setOutput] = useState('')
@@ -50,15 +52,15 @@ export function useRunner() {
 
   const reset = useCallback(() => {
     dispose()
-    setScene(initialScene())
+    setScene(exerciseScene(exercise))
     setIssue(null)
     setOutput('')
     setStatus('ready')
-  }, [dispose])
+  }, [dispose, exercise])
 
   const run = useCallback((source: string, libraries: LogoLibrary[] = []) => {
     dispose()
-    setScene(initialScene())
+    setScene(exerciseScene(exercise))
     setOutput('')
     setIssue(null)
     setStatus('running')
@@ -92,7 +94,7 @@ export function useRunner() {
       }), MAX_COMPUTE_MS + 1000)
     }
     watch()
-    let committed = initialScene()
+    let committed = exerciseScene(exercise)
     const animate = (frames: TurtleFrame[]) => {
       let index = 0
       let start: number | null = null
@@ -150,8 +152,8 @@ export function useRunner() {
       message: 'The turtle could not send back its drawing.',
       hint: 'Try running your program again.',
     })
-    worker.postMessage({ type: 'run', runId: id, source, libraries })
-  }, [dispose])
+    worker.postMessage({ type: 'run', runId: id, source, libraries, exercise })
+  }, [dispose, exercise])
 
   return { scene, status, issue, output, speed, setSpeed, reducedMotion, run, stop, reset }
 }

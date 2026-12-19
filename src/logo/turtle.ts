@@ -1,5 +1,8 @@
 import { STAGE_SIZE, initialTurtle } from './protocol'
 import type { Segment, TurtleFrame, TurtleState } from './protocol'
+import { cellCenter, exerciseScene } from '../exercises/model'
+import type { Exercise } from '../exercises/model'
+import { collision } from '../exercises/geometry'
 
 const COLOR_NAMES = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '))
 
@@ -24,8 +27,9 @@ export class TurtleModel {
   state: TurtleState = initialTurtle()
   private readonly emit: (frame: TurtleFrame) => void
 
-  constructor(emit: (frame: TurtleFrame) => void) {
+  constructor(emit: (frame: TurtleFrame) => void, private readonly exercise?: Exercise) {
     this.emit = emit
+    this.state = exerciseScene(exercise).turtle
   }
 
   private frame(lines: Segment[] = [], clear = false) {
@@ -39,6 +43,25 @@ export class TurtleModel {
   }
 
   private moveTo(targetX: number, targetY: number) {
+    if (this.exercise) {
+      const target = { x: targetX, y: targetY }
+      const blocked = collision(this.exercise, this.state, target)
+      if (blocked) {
+        const messages = {
+          boundary: 'The turtle reached the edge of the exercise.',
+          wall: 'A wall is blocking the turtle.',
+          obstacle: 'An obstacle is blocking the turtle.',
+        }
+        throw new Error(messages[blocked])
+      }
+      const lines: Segment[] = this.state.penDown && Math.hypot(targetX - this.state.x, targetY - this.state.y) > 1e-8
+        ? [{ x1: this.state.x, y1: this.state.y, x2: targetX, y2: targetY, color: this.color, width: this.penwidth }]
+        : []
+      this.state.x = targetX
+      this.state.y = targetY
+      this.frame(lines)
+      return
+    }
     const half = STAGE_SIZE / 2
     let { x, y } = this.state
     let dx = targetX - x
@@ -77,14 +100,18 @@ export class TurtleModel {
   }
 
   home() {
-    this.moveTo(0, 0)
-    this.heading = 0
+    const home = this.exercise ? cellCenter(this.exercise.start) : { x: 0, y: 0 }
+    this.moveTo(home.x, home.y)
+    this.heading = this.exercise?.heading ?? 0
   }
 
   clear() { this.frame([], true) }
 
   clearscreen() {
-    this.state.x = this.state.y = this.state.heading = 0
+    const home = exerciseScene(this.exercise).turtle
+    this.state.x = home.x
+    this.state.y = home.y
+    this.state.heading = home.heading
     this.frame([], true)
   }
 

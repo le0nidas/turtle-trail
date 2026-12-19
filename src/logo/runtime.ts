@@ -7,8 +7,11 @@ import type { LogoIssue, TurtleFrame } from './protocol'
 import { TurtleModel } from './turtle'
 import { isLogoLibrary, programSource } from './libraries'
 import type { LogoLibrary } from './libraries'
+import { isExercise } from '../exercises/model'
+import type { Exercise } from '../exercises/model'
 
 export interface RuntimeOptions {
+  exercise?: Exercise
   onFrame(frame: TurtleFrame): void
   onOutput(text: string): void
   checkpoint?(): Promise<void>
@@ -16,6 +19,9 @@ export interface RuntimeOptions {
 
 export function friendlyError(error: unknown): LogoIssue {
   const raw = error && typeof error === 'object' && 'message' in error ? String(error.message) : String(error)
+  if (['The turtle reached the edge of the exercise.', 'A wall is blocking the turtle.', 'An obstacle is blocking the turtle.'].includes(raw)) {
+    return { message: raw, hint: 'That move was not made. Try a shorter distance or a different route to the flag.' }
+  }
   const library = /^Library “(.+)”: ([\s\S]*)$/.exec(raw)
   if (library) {
     const issue = friendlyError(new Error(library[2]))
@@ -51,6 +57,7 @@ export function friendlyError(error: unknown): LogoIssue {
 }
 
 export function createRuntime(options: RuntimeOptions) {
+  if (options.exercise && !isExercise(options.exercise)) throw new Error('Invalid exercise file.')
   let frames = 0
   let outputLength = 0
   let checkpoints = 0
@@ -59,7 +66,7 @@ export function createRuntime(options: RuntimeOptions) {
   const turtle = new TurtleModel(frame => {
     if (++frames > MAX_FRAMES) throw new Error('That drawing has too many steps for one run.')
     options.onFrame(frame)
-  })
+  }, options.exercise)
   const interpreter = new LogoInterpreter(turtle, {
     write(...values) {
       const text = values.map(String).join('')

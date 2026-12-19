@@ -1,7 +1,7 @@
 import { useLanguage } from './i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { ArrowRight, BookOpen, Check, CircleHelp, Heart, LibraryBig, LockKeyhole, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, CircleHelp, Flag, Heart, LibraryBig, LockKeyhole, ShieldCheck, Sparkles, Upload, X } from 'lucide-react'
 import { CommandGuide } from './components/CommandGuide'
 import { Dialog } from './components/Dialog'
 import { Editor } from './components/Editor'
@@ -18,6 +18,7 @@ import { downloadBlob, safeFilename } from './logo/render'
 import { loadWorkspace, saveWorkspace } from './storage'
 import { isLogoLibrary, programSource, withLibraries } from './logo/libraries'
 import type { LogoLibrary } from './logo/libraries'
+import { Exercises } from './exercises/Exercises'
 
 type DialogName = 'examples' | 'libraries' | 'help' | 'privacy' | 'replace' | null
 type SaveState = 'saving' | 'saved' | 'unavailable'
@@ -34,6 +35,7 @@ export default function App() {
   const [pending, setPending] = useState<Project | null>(null)
   const [message, setMessage] = useState('')
   const [mobilePanel, setMobilePanel] = useState('code')
+  const [exerciseMode, setExerciseMode] = useState(false)
   const editor = useRef<EditorHandle>(null)
   const input = useRef<HTMLInputElement>(null)
   const libraryInput = useRef<HTMLInputElement>(null)
@@ -45,6 +47,10 @@ export default function App() {
   const { enabled: previewEnabled, toggle: togglePreview, request: requestPreview, clear: clearPreview, scene: previewScene } = useDrawingPreview()
   const stop = () => { clearPreview(); stopRunner() }
   const reset = () => { clearPreview(); resetRunner() }
+  const showPlayground = () => {
+    setExerciseMode(false)
+    document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth' })
+  }
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -136,6 +142,7 @@ export default function App() {
   }
 
   const openProject = (project: Project) => {
+    setExerciseMode(false)
     importVersion.current++
     libraryImportVersion.current++
     reset()
@@ -179,11 +186,16 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#playground">{t("Skip to playground")}</a>
+      <a className="skip-link" href={exerciseMode ? '#exercises' : '#playground'}>{exerciseMode ? t('Skip to exercises') : t("Skip to playground")}</a>
       <header className="site-header">
         <a className="brand" href="./" aria-label={t("Turtle Trail home")}><span className="brand-icon"><Turtle /></span><span>turtle<span className="brand-light">trail</span><i /></span></a>
         <nav className="main-nav" aria-label={t("Main navigation")}>
-          <button className="nav-active" aria-current="page" onClick={() => document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth' })}><span className="nav-dot" />{t("Playground")}</button>
+          <button className={!exerciseMode ? 'nav-active' : ''} aria-current={!exerciseMode ? 'page' : undefined} onClick={showPlayground}><span className="nav-dot" />{t("Playground")}</button>
+          <button className={exerciseMode ? 'nav-active' : ''} aria-current={exerciseMode ? 'page' : undefined} onClick={() => {
+            if (status === 'running') stop()
+            clearPreview()
+            setExerciseMode(true)
+          }}><Flag size={16} />{t('Exercises')}</button>
           <button onClick={event => openDialog('examples', event.currentTarget)}><BookOpen size={16} />{t("Idea book")}</button>
           <button onClick={event => openDialog('libraries', event.currentTarget)}><LibraryBig size={16} />{t("Libraries")}</button>
         </nav>
@@ -202,6 +214,7 @@ export default function App() {
           <div className="hero-note"><span className="note-sparkle">✳</span><span>{t("No right answers.")}<br />{t("Just your next idea.")}</span></div>
         </section>
 
+        {exerciseMode ? <Exercises onMessage={setMessage} onPlayground={showPlayground} /> : <>
         <input type="file" ref={input} onChange={importFile} accept=".logo,.txt,text/plain" hidden aria-label={t("Logo file")} />
         <section className="library-bar" id="playground" aria-label={t("Logo libraries")}>
           <div className="library-heading">
@@ -228,6 +241,7 @@ export default function App() {
         </div>
 
         <div className="playground-footnote"><LockKeyhole size={12} />{t("Just you, your turtle, and your ideas.")}</div>
+        </>}
       </main>
       <footer className="site-footer"><span className="footer-brand"><Turtle />{t("Made for curious minds.")}</span><span>{t("Built with Logo. Powered by imagination.")}</span><button onClick={event => openDialog('privacy', event.currentTarget)}>{t("A safe little space")} <Heart size={13} /></button></footer>
       {message && <div className="toast" role="status"><Check size={17} /><span>{message}</span><button onClick={() => setMessage('')} aria-label={t("Dismiss message")}><X size={16} /></button></div>}

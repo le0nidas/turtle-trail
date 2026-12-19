@@ -1,4 +1,5 @@
 import type { LogoLibrary } from './libraries'
+import type { Exercise } from '../exercises/model'
 
 export const STAGE_SIZE = 640
 export const MAX_SOURCE_LENGTH = 40_000
@@ -48,7 +49,7 @@ export const initialTurtle = (): TurtleState => ({
 export const initialScene = (): Scene => ({ segments: [], turtle: initialTurtle() })
 
 export type WorkerInput =
-  | { type: 'run'; runId: number; source: string; libraries?: LogoLibrary[] }
+  | { type: 'run'; runId: number; source: string; libraries?: LogoLibrary[]; exercise?: Exercise }
   | { type: 'ack'; runId: number }
 
 export type WorkerOutput =

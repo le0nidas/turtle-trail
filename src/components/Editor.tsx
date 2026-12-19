@@ -52,6 +52,8 @@ export interface EditorHandle {
 }
 
 interface Props {
+  exerciseMode?: boolean
+  resultMessage?: string
   ref: Ref<EditorHandle>
   value: string
   libraries: LogoLibrary[]
@@ -69,7 +71,7 @@ interface Props {
   output: string
 }
 
-export function Editor({ ref, value, libraries, title, saveState, onTitleChange, onNew, onOpen, onSave, onChange, onRun, onStop, status, issue, output }: Props) {
+export function Editor({ ref, exerciseMode = false, resultMessage, value, libraries, title, saveState, onTitleChange, onNew, onOpen, onSave, onChange, onRun, onStop, status, issue, output }: Props) {
   const { t } = useLanguage()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<EditorView | null>(null)
@@ -190,7 +192,7 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
   const messages = {
     ready: t("Ready when you are"),
     running: t("A little turtle magic in progress…"),
-    done: t("Nicely done. What will you try next?"),
+    done: resultMessage ?? t("Nicely done. What will you try next?"),
     stopped: t("Taking a breather. Ready to try again?"),
     error: t("Let’s try a little change"),
   }
@@ -223,7 +225,7 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
               : saveState === 'saving' ? <LoaderCircle size={14} className="saving-spinner" aria-hidden="true" />
               : <ShieldCheck size={14} aria-hidden="true" />}
           </span>
-          {editingName ? <span className="file-name-edit">
+          {exerciseMode ? <span className="exercise-code-title">{t('Your solution')}.logo</span> : editingName ? <span className="file-name-edit">
             <input ref={nameInput} aria-label={t("File name")} aria-describedby="file-extension-help" value={nameDraft} maxLength={80}
               style={{ width: `${Math.max(1, nameDraft.length)}ch` }}
               onChange={event => setNameDraft(event.target.value)} onBlur={finishRename}
@@ -263,14 +265,14 @@ export function Editor({ ref, value, libraries, title, saveState, onTitleChange,
         <div className="output-heading">{issue ? <CircleAlert size={15} /> : status === 'done' ? <Check size={15} /> : <ArrowRight size={15} />}<span>{messages[status]}</span></div>
         {issue && <><strong>{t(issue.message)}</strong><p>{t(issue.hint)}</p></>}
         {output && <pre aria-label={t("Program output")}>{output}</pre>}
-        {!issue && !output && <p>{status === 'ready' ? t("Your turtle is listening. Tell it what to draw!") : status === 'done' ? t("Change a number, add a turn, make it yours.") : status === 'running' ? t("You can stop at any time.") : t("Your code and drawing are still here.")}</p>}
+        {!issue && !output && <p>{exerciseMode ? t('Finish your program inside the flag cell. Each cell is 40 steps.') : status === 'ready' ? t("Your turtle is listening. Tell it what to draw!") : status === 'done' ? t("Change a number, add a turn, make it yours.") : status === 'running' ? t("You can stop at any time.") : t("Your code and drawing are still here.")}</p>}
       </div>
       <div className="editor-run-bar"><button ref={runControl} className="run-button" onClick={runCode} disabled={status === 'running' || !value.trim()}><Play size={16} fill="currentColor" />{t("Run code")}<CornerDownLeft size={14} /></button><button ref={stopControl} className="stop-button" onClick={onStop} disabled={status !== 'running'}><Square size={12} fill="currentColor" />{t("Stop")}</button></div>
       <div className="keyboard-hint" id="editor-keyboard-help"><kbd>⌘ / Ctrl</kbd> + <kbd>Enter</kbd> {t("to run")}<span className="sr-only">{t("· Esc, then Tab to leave editor")}</span></div>
-      <div className="editor-file-actions">
+      {!exerciseMode && <div className="editor-file-actions">
         <button className="text-button" onClick={event => { event.currentTarget.focus(); onNew() }}><FilePlus2 size={14} />{t("New")}</button>
         <button className="text-button" onClick={event => { event.currentTarget.focus(); onOpen() }} aria-label={t("Open Logo file")}><FolderOpen size={14} />{t("Open")}</button>
-      </div>
+      </div>}
     </section>
   )
 }

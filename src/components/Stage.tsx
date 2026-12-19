@@ -9,8 +9,11 @@ import type { RunStatus } from '../hooks/useRunner'
 import { Turtle } from './Turtle'
 import { DotDistance } from './DotDistance'
 import { DrawingPreview } from './DrawingPreview'
+import { ExerciseBoard } from '../exercises/ExerciseBoard'
+import type { Exercise } from '../exercises/model'
 
 interface Props {
+  exercise?: Exercise
   scene: Scene
   previewScene: Scene | null
   previewEnabled: boolean
@@ -23,7 +26,7 @@ interface Props {
   onMessage(message: string): void
 }
 
-export function Stage({ scene, previewScene, previewEnabled, onPreview, status, title, speed, onSpeed, onReset, onMessage }: Props) {
+export function Stage({ exercise, scene, previewScene, previewEnabled, onPreview, status, title, speed, onSpeed, onReset, onMessage }: Props) {
   const { t } = useLanguage()
   const canvas = useRef<HTMLCanvasElement>(null)
   const [grid, setGrid] = useState(true)
@@ -73,7 +76,7 @@ export function Stage({ scene, previewScene, previewEnabled, onPreview, status, 
       <header className="panel-header">
         <div className="panel-heading"><span className="panel-step">02</span><h2 id="stage-title">{t("Your canvas")}</h2></div>
         <div className="icon-actions">
-          <button className={`icon-button ${previewEnabled ? 'is-active' : ''}`} onClick={onPreview} aria-label={t("Toggle drawing preview")} aria-pressed={previewEnabled} title={t("Preview code after each new line without moving the turtle")}><Eye size={17} /></button>
+          {!exercise && <button className={`icon-button ${previewEnabled ? 'is-active' : ''}`} onClick={onPreview} aria-label={t("Toggle drawing preview")} aria-pressed={previewEnabled} title={t("Preview code after each new line without moving the turtle")}><Eye size={17} /></button>}
           <button className={`icon-button ${grid ? 'is-active' : ''}`} onClick={() => { setGrid(!grid); setSelectedDot(null) }} aria-label={t("Toggle canvas grid")} aria-pressed={grid} title={t("Show or hide grid")}><Grid2X2 size={17} /></button>
           <button className="icon-button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? t("Shrink canvas") : t("Expand canvas")} aria-expanded={expanded} title={expanded ? t("Shrink canvas") : t("Expand canvas")}>{expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
         </div>
@@ -83,9 +86,10 @@ export function Stage({ scene, previewScene, previewEnabled, onPreview, status, 
         <div className="canvas-viewport"><div className="canvas-square" data-testid="stage" data-segments={scene.segments.length}
           onPointerMove={pointToDot} onPointerDown={pointToDot} onPointerLeave={() => setSelectedDot(null)} onPointerCancel={() => setSelectedDot(null)}>
           <canvas ref={canvas} width={STAGE_SIZE * 2} height={STAGE_SIZE * 2} role="img" aria-label={t('Turtle drawing with {count} line segments. Turtle at x {x}, y {y}, heading {heading} degrees.', { count: scene.segments.length, x: Math.round(turtle.x), y: Math.round(turtle.y), heading: Math.round(turtle.heading) })}>{t("Your turtle drawing appears here.")}</canvas>
+          {exercise && <ExerciseBoard exercise={exercise} />}
           {previewScene && <DrawingPreview scene={previewScene} />}
           {turtle.visible && <div className="stage-turtle" style={{ left: `${50 + turtle.x / STAGE_SIZE * 100}%`, top: `${50 - turtle.y / STAGE_SIZE * 100}%`, transform: `translate(-50%, -50%) rotate(${turtle.heading}deg)` }}><Turtle /></div>}
-          {!selectedDot && !previewScene?.segments.length && scene.segments.length === 0 && status === 'ready' && <div className="canvas-invitation"><span>{t("Your next adventure starts here.")}</span><span>{t("Press")} <strong>{t("Run code")}</strong> {t("to wake up your turtle.")}</span></div>}
+          {!exercise && !selectedDot && !previewScene?.segments.length && scene.segments.length === 0 && status === 'ready' && <div className="canvas-invitation"><span>{t("Your next adventure starts here.")}</span><span>{t("Press")} <strong>{t("Run code")}</strong> {t("to wake up your turtle.")}</span></div>}
           {!previewEnabled && <><span className="axis-label north">+ y</span><span className="axis-label east">+ x</span></>}
           {grid && selectedDot && <DotDistance turtle={turtle} dot={selectedDot} />}
         </div></div>
